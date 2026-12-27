@@ -78,3 +78,22 @@ body.dragging{outline:3px dashed var(--accent);outline-offset:-10px}
 .compare-table th,.compare-table td{padding:.4rem .3rem;border-bottom:1px solid var(--line);text-align:right}
 .compare-table th:first-child,.compare-table td:first-child{text-align:left}
 #compareForm{display:flex;gap:.5rem}#compareForm input{flex:1;min-width:0;cursor:text}
+
+.brand-mark{width:42px;height:42px;border-radius:12px;flex:0 0 auto}
+.chart-wrap{position:relative;margin-top:8px}
+.chart{width:100%;height:auto;display:block;touch-action:pan-y;cursor:crosshair;outline:none}
+.chart:focus-visible{outline:2px solid #fff;outline-offset:2px;border-radius:12px}
+.chart-area{fill:#ffffff22}
+#chartGrid line{stroke:#ffffff2b;stroke-width:1}
+.chart-axis text{fill:#ffffffc9;font-size:10px;font-variant-numeric:tabular-nums}
+#crossLine{stroke:#fff;stroke-width:1.5;stroke-dasharray:4 3}
+#crossDot{fill:#fff;stroke:#312e81;stroke-width:2.5}
+.chart-tip{position:absolute;top:2px;transform:translateX(-50%);display:flex;flex-direction:column;gap:0;background:#0b1020ee;color:#fff;border:1px solid #ffffff44;border-radius:12px;padding:7px 10px;font-size:.8rem;line-height:1.3;pointer-events:none;white-space:nowrap;z-index:2;font-variant-numeric:tabular-nums}
+.chart-tip[hidden]{display:none}
+.chart-readout{margin:2px 0 0;font-size:.82rem;font-weight:650;min-height:1.25em;font-variant-numeric:tabular-nums}
+.position{cursor:pointer}.position:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.pos-chevron{margin-left:auto;font-weight:800;color:var(--muted)}
+.pos-detail{display:grid;grid-template-columns:1fr 1fr;gap:8px 16px;margin-top:12px;padding-top:12px;border-top:1px solid var(--line)}
+.pos-detail[hidden]{display:none}
+.pos-detail div{display:flex;flex-direction:column}.pos-detail span{color:var(--muted);font-size:.76rem;text-transform:uppercase;letter-spacing:.05em;font-weight:700}
+.pos-detail b{font-variant-numeric:tabular-nums}

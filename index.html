@@ -6,12 +6,13 @@
 <title>Portfolio Tracker</title>
 <link rel="stylesheet" href="styles.css">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" href="icon.svg">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon.svg">
 <meta name="theme-color" content="#0b1020">
 </head>
 <body><div class="wrap">
 <header class="topbar">
-  <div class="brand"><span class="brand-mark" aria-hidden="true">◈</span>
+  <div class="brand"><img class="brand-mark" src="icon.svg" alt="" width="42" height="42">
     <div><h1>Portfolio</h1><p id="savedBadge" class="saved" hidden>Saved in this browser</p></div>
   </div>
   <span class="badge"><span id="netDot" class="dot"></span><span id="netLabel">Online</span></span>
@@ -25,7 +26,18 @@
       <div class="gain-main"><span class="gain-label">Last session</span><span id="sessionGain" class="big-gain">—</span></div>
       <div class="gain-side"><span class="gain-label">Today</span><span id="todayGain" class="today-gain">—</span></div>
     </div>
-    <svg id="chart" class="chart" viewBox="0 0 320 72" preserveAspectRatio="none" role="img" aria-label="Portfolio value history in this browser"><polyline id="chartLine" points="" fill="none" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"></polyline></svg>
+    <div class="chart-wrap">
+      <svg id="chart" class="chart" viewBox="0 0 360 150" role="img" tabindex="0"
+        aria-label="Interactive portfolio history chart. Drag or use arrow keys to inspect a date.">
+        <g id="chartGrid"></g><path id="chartArea" class="chart-area" d=""></path>
+        <polyline id="chartLine" points="" fill="none" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"></polyline>
+        <g id="chartCross" hidden><line id="crossLine" y1="10" y2="126"></line><circle id="crossDot" r="5"></circle></g>
+        <g id="chartAxis" class="chart-axis"></g>
+        <rect id="chartHit" x="0" y="0" width="360" height="150" fill="transparent"></rect>
+      </svg>
+      <div id="chartTip" class="chart-tip" hidden></div>
+    </div>
+    <p id="chartReadout" class="chart-readout" aria-live="polite">Drag on the chart to inspect a date.</p>
     <div id="rangeBar" class="range-bar" role="group" aria-label="History range"></div>
     <p id="chartNote" class="chart-note"></p>
     <div class="splitbar" aria-hidden="true"><span id="splitInvested"></span><span id="splitCash"></span></div>

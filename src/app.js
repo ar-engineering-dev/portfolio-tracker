@@ -6,7 +6,7 @@ import { fetchQuotes } from "./quotes.js";
 import { savePortfolio, loadPortfolio, clearPortfolio, saveSnapshot, loadSnapshot } from "./storage.js";
 import { mountWidget } from "./widget.js";
 import { parsePortfolioText, normalizePortfolio, portfolioUrlFromSearch } from "./import.js";
-import { PALETTE, sortByValue, shareOf, sparklinePoints, trendClass, marketSummary, pushHistory } from "./ui.js";
+import { PALETTE, sortByValue, shareOf, trendClass, marketSummary, pushHistory, chartModel, nearestIndex, tooltipData, compactAxis } from "./ui.js";
 import { RANGES, portfolioSeries, filterRange, seriesChange } from "./history.js";
 import { OFFICIAL_SOURCES, officialLink, newsForPositions, fetchNews } from "./news.js";
 import { anonymizedShare, shareLink, parseShareHash, compareShares } from "./share.js";
@@ -22,6 +22,8 @@ let calendars = null;
 let timer = null;
 let lastResult = null;
 let historyData = null, historyRange = localStorage.getItem("portfolio-tracker-range") || "1M";
+const expandedPositions = new Set();
+let chartPoints = [], chartGeom = null, chartSelected = -1;
 let sharedPortfolio = parseShareHash(location.hash); // compare only, never overwrites saved
 const HISTORY_KEY = "portfolio-tracker-history";
 const loadHistory = () => { try { return JSON.parse(localStorage.getItem(HISTORY_KEY)) || []; } catch { return []; } };
@@ -77,7 +79,9 @@ async function render(quotes) {
     const market = marketStatus(calendar, r.venue);
     const age = freshness(r.quotedAt);
     const share = shareOf(r.value, result.total);
-    return `<article class="position">
+    const open = expandedPositions.has(r.symbol);
+    const avg = r.quantity ? r.cost / Number(r.quantity) : null;
+    return `<article class="position" data-symbol="${escapeHtml(r.symbol)}" tabindex="0" role="button" aria-expanded="${open}" aria-label="${escapeHtml(r.name)} details">
       <div class="pos-top"><div><div class="pos-name">${escapeHtml(r.name)}</div>
       <div class="pos-sub">${escapeHtml(r.symbol)} · ${escapeHtml(r.quantity)} units · ${escapeHtml(r.venue)}</div></div>
       <div class="pos-value">${formatMoney(r.value, currency)}${r.estimated ? " *" : ""}<div class="pos-share">${(share * 100).toFixed(1)}% of total</div></div></div>
@@ -87,6 +91,17 @@ async function render(quotes) {
         <span class="chip ${signClass(r.todayGain)}">Today ${formatSigned(r.todayGain, currency)}</span>
         <span>${r.price != null ? formatMoney(r.price, r.currency) : "no live price"} · ${age.label}${age.stale ? " (stale)" : ""}</span>
         <span class="pill ${market.status}">${market.status}</span>
+        <span class="pos-chevron" aria-hidden="true">${open ? "▴" : "▾"}</span>
+      </div>
+      <div class="pos-detail" ${open ? "" : "hidden"}>
+        <div><span>Value</span><b>${formatMoney(r.value, currency)}${r.estimated ? " *" : ""}</b></div>
+        <div><span>Cost basis</span><b>${formatMoney(r.cost, currency)}</b></div>
+        <div><span>Total gain</span><b class="${signClass(r.totalGain)}">${formatSigned(r.totalGain, currency)}</b></div>
+        <div><span>Avg cost / unit</span><b>${avg != null ? formatMoney(avg, currency) : "—"}</b></div>
+        <div><span>Price</span><b>${r.price != null ? formatMoney(r.price, r.currency) : "no live price"}</b></div>
+        <div><span>Quantity</span><b>${escapeHtml(r.quantity)}</b></div>
+        <div><span>Venue · currency</span><b>${escapeHtml(r.venue)} · ${escapeHtml(r.currency)}</b></div>
+        <div><span>Quote</span><b>${age.label}${age.stale ? " (stale)" : ""}</b></div>
       </div></article>`;
   }).join("");
   $("missing").textContent = result.missingQuotes.length
@@ -107,15 +122,75 @@ function renderChart(result, local = loadHistory()) {
     `<button type="button" data-range="${r.id}" aria-pressed="${r.id === historyRange}">${r.label}</button>`).join("");
   const daily = historyData && !viewingSample ? portfolioSeries(portfolio, historyData) : [];
   const sliced = filterRange(daily, historyRange);
-  const values = sliced.length > 1 ? sliced.map((x) => x.total) : local.map((h) => h.total);
+  chartPoints = sliced.length > 1 ? sliced
+    : local.length > 1 ? local.map((h) => ({ date: new Date(h.at).toISOString().slice(0, 10), total: h.total }))
+    : [{ date: new Date().toISOString().slice(0, 10), total: result.total }, { date: new Date().toISOString().slice(0, 10), total: result.total }];
+  chartGeom = chartModel(chartPoints);
+  const { coords, ticks, xLabels, pad, height } = chartGeom;
   const line = $("chartLine");
-  line.setAttribute("points", sparklinePoints(values.length ? values : [result.total, result.total]));
-  line.setAttribute("class", trendClass(values));
+  line.setAttribute("points", coords.map((c) => `${c.x.toFixed(1)},${c.y.toFixed(1)}`).join(" "));
+  line.setAttribute("class", trendClass(chartPoints.map((x) => x.total)));
+  $("chartArea").setAttribute("d", coords.length
+    ? `M${coords[0].x},${height - pad.b} ` + coords.map((c) => `L${c.x.toFixed(1)},${c.y.toFixed(1)}`).join(" ") + ` L${coords.at(-1).x},${height - pad.b} Z` : "");
+  $("chartGrid").innerHTML = ticks.map((t) =>
+    `<line x1="${pad.l}" x2="${chartGeom.width - pad.r}" y1="${t.y}" y2="${t.y}"></line>`).join("");
+  $("chartAxis").innerHTML =
+    ticks.map((t) => `<text x="${pad.l - 6}" y="${t.y + 3}" text-anchor="end">${escapeHtml(compactAxis(t.value, currency))}</text>`).join("") +
+    xLabels.map((l) => `<text x="${l.x}" y="${height - 6}" text-anchor="${l.anchor}">${escapeHtml(String(l.date).slice(2))}</text>`).join("");
+  chartSelected = -1; hideChartTip();
   const change = seriesChange(sliced);
   $("chartNote").textContent = change
     ? `${historyRange}: ${formatSigned(change.absolute, currency)} (${change.percent?.toFixed(2)}%) · ${change.from} → ${change.to} · daily closes, current cash held constant`
     : "Loading daily history… chart builds from observed totals meanwhile.";
 }
+function showChartPoint(index) {
+  if (!chartGeom || index < 0 || index >= chartPoints.length) return;
+  chartSelected = index;
+  const c = chartGeom.coords[index], tip = tooltipData(chartPoints, index);
+  const currency = portfolio.baseCurrency;
+  const cross = $("chartCross"); cross.hidden = false;
+  $("crossLine").setAttribute("x1", c.x); $("crossLine").setAttribute("x2", c.x);
+  $("crossDot").setAttribute("cx", c.x); $("crossDot").setAttribute("cy", c.y);
+  const pct = (v) => v?.percent != null ? ` (${v.percent >= 0 ? "+" : ""}${v.percent.toFixed(2)}%)` : "";
+  const text = `${tip.date} · ${formatMoney(tip.total, currency)} · ${formatSigned(tip.sinceStart?.absolute, currency)}${pct(tip.sinceStart)} in range`;
+  const box = $("chartTip");
+  box.hidden = false;
+  box.innerHTML = `<b>${escapeHtml(tip.date)}</b><span>${escapeHtml(formatMoney(tip.total, currency))}</span>` +
+    `<span class="${signClass(tip.sinceStart?.absolute)}">${escapeHtml(formatSigned(tip.sinceStart?.absolute, currency) + pct(tip.sinceStart))}</span>`;
+  box.style.left = `${Math.min(88, Math.max(12, (c.x / chartGeom.width) * 100))}%`;
+  $("chartReadout").textContent = text;
+}
+function hideChartTip() {
+  $("chartCross").hidden = true; $("chartTip").hidden = true;
+  $("chartReadout").textContent = "Drag on the chart to inspect a date.";
+}
+function chartPointer(e) {
+  const rect = $("chart").getBoundingClientRect();
+  const x = ((e.clientX - rect.left) / rect.width) * chartGeom.width;
+  showChartPoint(nearestIndex(chartGeom.coords, x));
+}
+$("chart").addEventListener("pointerdown", (e) => { $("chart").setPointerCapture(e.pointerId); chartPointer(e); });
+$("chart").addEventListener("pointermove", (e) => { if (e.pointerType === "mouse" || e.buttons) chartPointer(e); });
+$("chart").addEventListener("pointerleave", (e) => { if (e.pointerType === "mouse") hideChartTip(); });
+$("chart").addEventListener("keydown", (e) => {
+  if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
+  e.preventDefault();
+  const next = chartSelected < 0 ? chartPoints.length - 1
+    : Math.min(chartPoints.length - 1, Math.max(0, chartSelected + (e.key === "ArrowRight" ? 1 : -1)));
+  showChartPoint(next);
+});
+$("positions").addEventListener("click", (e) => {
+  const card = e.target.closest(".position"); if (!card) return;
+  const sym = card.dataset.symbol;
+  expandedPositions.has(sym) ? expandedPositions.delete(sym) : expandedPositions.add(sym);
+  const open = expandedPositions.has(sym);
+  card.setAttribute("aria-expanded", String(open));
+  card.querySelector(".pos-detail").hidden = !open;
+  card.querySelector(".pos-chevron").textContent = open ? "▴" : "▾";
+});
+$("positions").addEventListener("keydown", (e) => {
+  if ((e.key === "Enter" || e.key === " ") && e.target.classList.contains("position")) { e.preventDefault(); e.target.click(); }
+});
 async function loadHistoryData() {
   if (historyData) return historyData;
   try {

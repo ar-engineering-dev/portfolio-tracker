@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { sortByValue, shareOf, sparklinePoints, trendClass, marketSummary, pushHistory } from "../src/ui.js";
+import { sortByValue, shareOf, sparklinePoints, trendClass, marketSummary, pushHistory, chartModel, nearestIndex, tooltipData, compactAxis } from "../src/ui.js";
 
 test("positions sort by value, missing values last", () => {
   assert.deepEqual(sortByValue([{ symbol: "A", value: 5 }, { symbol: "B", value: null }, { symbol: "C", value: 9 }]).map((r) => r.symbol), ["C", "A", "B"]);
@@ -35,4 +35,34 @@ test("mobile layout: hero first, import collapsed in settings, no positions tabl
   assert.doesNotMatch(html, /<table/);
   for (const id of ["fileInput","urlForm","pasteButton","sampleButton","exportButton","clearButton","refreshButton","autoToggle","sessionGain","todayGain","chartLine","markets","donut"])
     assert.ok(html.includes(`id="${id}"`), id);
+});
+
+test("interactive chart: coords inside axis padding, 3 y ticks, x date labels", () => {
+  const pts = [{date:"2026-01-01",total:100},{date:"2026-02-01",total:120},{date:"2026-03-01",total:110}];
+  const m = chartModel(pts);
+  assert.equal(m.coords.length, 3); assert.equal(m.ticks.length, 3); assert.equal(m.xLabels.length, 3);
+  assert.ok(m.coords[0].x >= m.pad.l && m.coords.at(-1).x <= m.width - m.pad.r);
+  assert.ok(m.coords[1].y < m.coords[0].y); // higher value, higher on chart
+  assert.equal(m.xLabels[0].date, "2026-01-01"); assert.equal(m.xLabels.at(-1).anchor, "end");
+  assert.deepEqual(chartModel([]).coords, []);
+  assert.match(compactAxis(52300, "EUR"), /52/);
+});
+test("crosshair nearest point and tooltip date/value/change", () => {
+  const pts = [{date:"2026-01-01",total:100},{date:"2026-01-02",total:110},{date:"2026-01-03",total:99}];
+  const m = chartModel(pts);
+  assert.equal(nearestIndex(m.coords, m.coords[1].x + 3), 1);
+  assert.equal(nearestIndex(m.coords, -999), 0);
+  const tip = tooltipData(pts, 1);
+  assert.equal(tip.date, "2026-01-02"); assert.equal(tip.total, 110);
+  assert.equal(tip.sinceStart.absolute, 10); assert.equal(tip.sinceStart.percent, 10);
+  assert.equal(tooltipData(pts, 9), null);
+});
+test("chart touch/hover, position detail and brand icon wired", () => {
+  const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
+  const app = readFileSync(new URL("../src/app.js", import.meta.url), "utf8");
+  const icon = readFileSync(new URL("../icon.svg", import.meta.url), "utf8");
+  for (const id of ["chart","chartTip","chartCross","chartAxis","chartReadout"]) assert.ok(html.includes(`id="${id}"`), id);
+  assert.match(html, /src="icon\.svg"/); assert.match(icon, /<svg/); assert.match(icon, /polyline/);
+  for (const ev of ["pointerdown","pointermove","pointerleave","ArrowLeft","pos-detail","aria-expanded"])
+    assert.ok(app.includes(ev), ev);
 });
