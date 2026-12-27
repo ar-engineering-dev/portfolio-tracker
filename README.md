@@ -129,3 +129,18 @@ refreshes `quotes.json` server-side every 15 minutes on weekdays
 it only when prices change; that push redeploys Pages. The app prefers
 this same-origin snapshot, falls back to live proxies for symbols not in
 it, and flags cost-basis estimates with `*` when no quote exists.
+
+## History, news and sharing
+
+- **History chart** with 1D / 1W / 1M / 3M / 1Y / Max filters, from daily
+  closes in `history.json`, refreshed server-side once per weekday by the
+  scheduled workflow (low consumption; ranges filter locally). Current
+  cash is held constant — deposits/withdrawals are not modelled.
+- **Optional news** (off by default): one same-origin `news.json`
+  snapshot (Yahoo Finance RSS per symbol, daily) plus official sources
+  (ECB, Federal Reserve, Bank of Japan, SEC EDGAR, ESMA, TDnet,
+  Börse Frankfurt). Nothing loads until you turn it on.
+- **Anonymous sharing**: copy a link or export JSON with allocation
+  weights only — no amounts, quantities or cost basis. Opening a shared
+  link compares it against your portfolio locally; nothing is uploaded
+  and your saved portfolio is never overwritten.

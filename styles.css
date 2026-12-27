@@ -67,3 +67,14 @@ button.danger{color:var(--neg)}button:active,.file-button:active{transform:scale
 footer{color:var(--muted);font-size:.88rem;text-align:center}a{color:var(--accent)}
 body.dragging{outline:3px dashed var(--accent);outline-offset:-10px}
 @media(min-width:900px){.positions{display:grid;grid-template-columns:1fr 1fr}.hero{padding:28px}}
+
+.range-bar{display:flex;gap:6px;margin-top:10px;flex-wrap:wrap}
+.range-bar button{min-height:36px;padding:.3rem .8rem;border-radius:999px;background:#ffffff22;color:#fff;border:1px solid #ffffff44;font-weight:700}
+.range-bar button[aria-pressed="true"]{background:#fff;color:#312e81}
+.news-item{padding:.55rem 0;border-bottom:1px solid var(--line)}
+.news-item a{color:var(--ink);font-weight:650;text-decoration:none}
+.news-meta{color:var(--muted);font-size:.78rem}
+.compare-table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+.compare-table th,.compare-table td{padding:.4rem .3rem;border-bottom:1px solid var(--line);text-align:right}
+.compare-table th:first-child,.compare-table td:first-child{text-align:left}
+#compareForm{display:flex;gap:.5rem}#compareForm input{flex:1;min-width:0;cursor:text}

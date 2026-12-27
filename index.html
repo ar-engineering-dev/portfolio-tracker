@@ -26,6 +26,7 @@
       <div class="gain-side"><span class="gain-label">Today</span><span id="todayGain" class="today-gain">—</span></div>
     </div>
     <svg id="chart" class="chart" viewBox="0 0 320 72" preserveAspectRatio="none" role="img" aria-label="Portfolio value history in this browser"><polyline id="chartLine" points="" fill="none" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"></polyline></svg>
+    <div id="rangeBar" class="range-bar" role="group" aria-label="History range"></div>
     <p id="chartNote" class="chart-note"></p>
     <div class="splitbar" aria-hidden="true"><span id="splitInvested"></span><span id="splitCash"></span></div>
     <div id="split" class="split"></div>
@@ -43,6 +44,17 @@
   <section class="card" aria-label="Markets">
     <div class="section-head"><h2>Markets</h2></div>
     <div id="markets" class="markets"></div>
+  </section>
+  <details id="newsCard" class="card fold"><summary>News (optional)</summary>
+    <label class="auto-row"><input id="newsToggle" type="checkbox"> Show news for my positions</label>
+    <p class="muted note">Off by default. When on, one same-origin snapshot file is loaded — no trackers, no per-position requests.</p>
+    <div id="newsList"></div>
+    <div id="officialSources"></div>
+  </details>
+  <section id="compareCard" class="card" hidden aria-label="Shared portfolio comparison">
+    <div class="section-head"><h2>Shared portfolio vs mine</h2><button id="compareClear" type="button">Remove</button></div>
+    <p id="compareNote" class="muted note"></p>
+    <div id="compareTable"></div>
   </section>
   <details class="card fold"><summary>At a glance (widget)</summary>
     <p class="muted">Same summary as <a href="widget.html">widget.html</a> — embed or pin it.</p>
@@ -64,8 +76,11 @@
     <div class="control-row">
       <button id="sampleButton" type="button">Load fictional sample</button>
       <button id="exportButton" type="button">Export current JSON</button>
+      <button id="shareButton" type="button">Copy anonymized share link</button>
+      <button id="shareExportButton" type="button">Export anonymized JSON</button>
       <button id="clearButton" type="button" class="danger">Clear saved portfolio</button>
     </div>
+    <form id="compareForm"><input id="compareInput" type="url" placeholder="Paste a shared anonymized link to compare (local only)" size="42"><button type="submit">Compare</button></form>
     <label class="auto-row"><input id="autoToggle" type="checkbox"> Auto-refresh every
       <select id="intervalSelect" aria-label="Auto-refresh interval"><option value="5">5s</option><option value="10" selected>10s</option><option value="30">30s</option><option value="60">60s</option></select>
     </label>
