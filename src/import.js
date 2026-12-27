@@ -59,6 +59,11 @@ export function normalizePortfolio(data) {
       currency,
       quantity,
       costBasis: costBasis(p, quantity),
+      costCurrency: p.costCurrency ?? currency,
+      // Cost already in base currency (e.g. bought via EUR broker for a
+      // JPY/USD listing) must never be FX-converted again in fallback.
+      ...((p.costCurrency ?? currency) === baseCurrency
+        ? { costBasisBase: costBasis(p, quantity) } : {}),
       ...(p.isin ? { isin: p.isin } : {}),
       quoteSymbol: p.quoteSymbol ?? inferQuoteSymbol(symbol),
       ...(p.fxToBase != null ? { fxToBase: num(p.fxToBase) } : {}),
