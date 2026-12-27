@@ -33,10 +33,15 @@ export function validatePortfolio(data) {
 export function computePortfolio(portfolio, quotes = {}) {
   const rows = (portfolio.positions || []).map((p) => {
     const q = quotes[p.symbol] || {};
-    const fx = Number(q.fxToBase ?? p.fxToBase ?? 1);
+    const fxKnown = q.fxToBase ?? p.fxToBase ??
+      (p.currency === portfolio.baseCurrency ? 1 : null);
+    const fx = Number(fxKnown ?? 1);
     const price = q.price != null ? Number(q.price) : null;
-    const value = price != null ? price * Number(p.quantity) * fx : null;
     const cost = Number(p.costBasis) * fx;
+    // No live quote: fall back to cost basis so the total is never blank,
+    // flagged estimated so the UI can say so instead of inventing a price.
+    const estimated = price == null;
+    const value = estimated ? (fxKnown != null ? cost : null) : price * Number(p.quantity) * fx;
     const gain = (reference) =>
       price != null && reference != null
         ? (price - Number(reference)) * Number(p.quantity) * fx
@@ -44,6 +49,7 @@ export function computePortfolio(portfolio, quotes = {}) {
     return {
       ...p,
       price,
+      estimated,
       venue: q.venue || p.venue,
       quotedAt: q.quotedAt || null,
       value,
@@ -65,7 +71,8 @@ export function computePortfolio(portfolio, quotes = {}) {
     rows,
     invested,
     cash,
-    total: invested != null ? invested + cash : null,
+    total: (invested ?? 0) + cash,
+    estimated: rows.some((r) => r.estimated),
     totalGain: sum("totalGain"),
     sessionGain: sum("sessionGain"),
     todayGain: sum("todayGain"),

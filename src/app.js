@@ -10,7 +10,10 @@ import { parsePortfolioText, normalizePortfolio, portfolioUrlFromSearch } from "
 const $ = (id) => document.getElementById(id);
 const signClass = (n) => (n > 0 ? "positive" : n < 0 ? "negative" : "");
 
-let portfolio = loadPortfolio();
+let savedPortfolio = loadPortfolio(); // auto-loads before anything else
+let portfolio = savedPortfolio;
+let viewingSample = false;
+let sampleQuotes = null;
 let calendars = null;
 let timer = null;
 
@@ -22,14 +25,20 @@ async function loadCalendars() {
 }
 
 function setStatus(message) { $("status").textContent = message; }
-function syncSavedUI() { $("savedBadge").hidden = !portfolio; $("clearButton").hidden = !portfolio; }
+function syncSavedUI() {
+  $("savedBadge").hidden = !savedPortfolio;
+  $("savedBadge").textContent = viewingSample
+    ? "Viewing fictional sample — your saved portfolio is untouched"
+    : "Saved in this browser — auto-loads on open";
+  $("clearButton").hidden = !savedPortfolio;
+}
 
 async function render(quotes) {
   const calendar = await loadCalendars();
   const result = computePortfolio(portfolio, quotes);
   const currency = portfolio.baseCurrency;
   $("app").hidden = false;
-  $("total").textContent = formatMoney(result.total, currency);
+  $("total").textContent = formatMoney(result.total, currency) + (result.estimated ? " *" : "");
   $("split").textContent =
     `Invested ${formatMoney(result.invested, currency)} · Cash ${formatMoney(result.cash, currency)}`;
   const session = $("sessionGain");
@@ -54,7 +63,7 @@ async function render(quotes) {
     </tr>`;
   }).join("");
   $("missing").textContent = result.missingQuotes.length
-    ? `No quote for: ${result.missingQuotes.join(", ")}. Add a quoteSymbol to those positions or check the provider.`
+    ? `* No live quote for: ${result.missingQuotes.join(", ")} — valued at last known price or cost basis, not invented.`
     : "";
   const colors = ["#4f46e5","#06b6d4","#f59e0b","#10b981","#ec4899","#8b5cf6","#64748b","#f97316"];
   const slices = allocation(result);
@@ -72,6 +81,7 @@ function setOnlineUI() {
 }
 async function refresh() {
   if (!portfolio) return;
+  if (viewingSample && sampleQuotes) { await render(sampleQuotes); return; }
   setOnlineUI();
   if (!navigator.onLine) {
     const snap = loadSnapshot();
@@ -81,8 +91,14 @@ async function refresh() {
   }
   setStatus("Refreshing quotes…");
   const { quotes, failures } = await fetchQuotes(portfolio);
-  if (Object.keys(quotes).length) saveSnapshot(quotes);
-  await render(quotes);
+  // Positions whose provider failed keep their last snapshot quote (stale,
+  // timestamped) instead of blanking the total.
+  const snap = loadSnapshot();
+  const merged = { ...(snap?.quotes || {}), ...quotes };
+  const usable = Object.fromEntries(Object.entries(merged)
+    .filter(([symbol]) => portfolio.positions.some((p) => p.symbol === symbol)));
+  if (Object.keys(quotes).length) saveSnapshot(usable);
+  await render(usable);
   setStatus(failures.length
     ? `Updated ${new Date().toLocaleTimeString()}. No quote for ${failures.length} position(s).`
     : `Updated ${new Date().toLocaleTimeString()}.`);
@@ -98,7 +114,7 @@ function adoptPortfolio(rawData, sourceLabel) {
     setStatus(`Could not load ${sourceLabel}: ${errors.join(" ")}`);
     return;
   }
-  portfolio = data;
+  portfolio = data; savedPortfolio = data; viewingSample = false; sampleQuotes = null;
   savePortfolio(portfolio); syncSavedUI();
   setStatus(`Loaded ${sourceLabel}. Saved locally in this browser only.`);
   refresh();
@@ -155,14 +171,17 @@ if (deepLink) {
     setStatus("Could not fetch the ?portfolio= URL. Check sharing/CORS — see docs/data-format.md."));
 }
 $("sampleButton").addEventListener("click", async () => {
-  const [sample, sampleQuotes] = await Promise.all([
+  const [sample, quotes] = await Promise.all([
     (await fetch("data/sample-portfolio.json")).json(),
     (await fetch("data/sample-quotes.json")).json(),
   ]);
+  // Transient only: NEVER save the sample over the user's portfolio.
   portfolio = normalizePortfolio(sample);
-  savePortfolio(portfolio); syncSavedUI();
+  sampleQuotes = quotes; viewingSample = true; syncSavedUI();
   await render(sampleQuotes);
-  setStatus("Fictional sample loaded. Every symbol and amount is invented.");
+  setStatus(savedPortfolio
+    ? "Fictional sample (not saved). Reload to return to your saved portfolio."
+    : "Fictional sample loaded. Every symbol and amount is invented.");
 });
 
 $("exportButton").addEventListener("click", () => {
@@ -177,7 +196,7 @@ $("exportButton").addEventListener("click", () => {
 
 $("refreshButton").addEventListener("click", refresh);
 $("clearButton").addEventListener("click", () => {
-  clearPortfolio(); portfolio = null; syncSavedUI();
+  clearPortfolio(); portfolio = null; savedPortfolio = null; viewingSample = false; syncSavedUI();
   $("app").hidden = true;
   setStatus("Saved portfolio cleared from this browser. Import JSON to load it again.");
 });
