@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Portfolio Tracker</title>
+<link rel="stylesheet" href="styles.css">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg">
+<meta name="theme-color" content="#4f46e5">
+</head>
+<body><div class="wrap">
+<header>
+  <div><h1>Portfolio Tracker</h1>
+  <p class="tagline">Your data stays yours: load a portfolio JSON from your own file or URL. Nothing is uploaded anywhere.</p></div>
+<span class="badge"><span id="netDot" class="dot"></span><span id="netLabel">Online</span></span>
+</header>
+
+<section class="controls" aria-label="Data and refresh controls">
+  <label class="file-button primary">
+    Import portfolio JSON
+    <input id="fileInput" type="file" accept="application/json,.json" hidden>
+  </label>
+  <form id="urlForm">
+    <input id="urlInput" type="url" placeholder="…or paste a JSON URL (for example a Drive direct-download link)" size="42">
+    <button type="submit">Load URL</button>
+  </form>
+  <button id="sampleButton" type="button">Load fictional sample</button>
+  <button id="exportButton" type="button">Export current JSON</button>
+  <span class="refresh-controls">
+    <button id="refreshButton" type="button" title="Refresh quotes now">⟳ Refresh</button>
+    <label><input id="autoToggle" type="checkbox"> Auto-refresh</label>
+    <select id="intervalSelect" aria-label="Auto-refresh interval">
+      <option value="5">5s</option>
+      <option value="10" selected>10s</option>
+      <option value="30">30s</option>
+      <option value="60">60s</option>
+    </select>
+  </span>
+</section>
+<p id="status" role="status"></p>
+
+<main id="app" hidden>
+  <section class="headline">
+    <div class="card hero">
+      <div class="label">Total value</div>
+      <div id="total" class="total">—</div>
+      <div id="split" class="muted"></div>
+    </div>
+    <div class="card">
+      <div class="label">Last full session</div>
+      <div id="sessionGain" class="big-gain">—</div>
+      <div class="muted">Gain over each venue's last completed session — the number that matters after a day boundary.</div>
+    </div>
+    <div class="card">
+      <div class="label">Today (since midnight)</div>
+      <div id="todayGain" class="today-gain">—</div>
+      <div class="muted">Broker-style “today”: change since local midnight, so it resets at 00:00 even if markets were shut.</div>
+    </div>
+  </section>
+
+  <div class="grid">
+  <section class="card">
+    <h2>Positions</h2>
+    <table>
+      <thead><tr>
+        <th>Position</th><th>Venue</th><th>Market</th><th>Price</th>
+        <th>Quote age</th><th>Value</th><th>Session</th><th>Today</th>
+      </tr></thead>
+      <tbody id="positions"></tbody>
+    </table>
+    <p id="missing" class="muted"></p>
+  </section>
+  <aside class="card"><h2>Allocation</h2><div id="donut" class="donut" role="img" aria-label="Allocation chart"></div><ul id="legend" class="legend"></ul></aside>
+  </div>
+
+  <section class="card" style="margin-top:16px">
+    <h2>At a glance (widget)</h2>
+    <p class="muted">The same summary as <a href="widget.html">widget.html</a>, which you can embed or pin. It has its own refresh button.</p>
+    <div id="widgetMount"></div>
+  </section>
+</main>
+
+<footer>
+  <p>Sample data is fictional. Quotes come from the provider you configure — see
+  <a href="docs/price-sources.md">docs/price-sources.md</a>. Not financial advice.</p>
+</footer></div>
+<script type="module" src="src/app.js"></script>
+</body>
+</html>

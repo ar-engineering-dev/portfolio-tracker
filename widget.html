@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Portfolio widget</title>
+<link rel="stylesheet" href="styles.css">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg">
+</head>
+<body class="widget-page">
+<!-- Standalone at-a-glance widget: total, session gain, today gain and the
+     best/worst movers, with a manual refresh button. Embed it in an iframe
+     or pin it on a phone home screen via "Add to Home screen".
+     It reads the same locally stored portfolio as index.html. -->
+<div id="widgetMount"></div>
+<script type="module">
+import { mountWidget } from "./src/widget.js";
+mountWidget(document.getElementById("widgetMount"));
+</script>
+</body>
+</html>
