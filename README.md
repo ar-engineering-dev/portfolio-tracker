@@ -26,7 +26,7 @@ refresh button.
 
 ## Live demo
 
-GitHub Pages: `https://ar-engineering-dev.github.io/portfolio-tracker/` (enable Pages with
+GitHub Pages: `https://<owner>.github.io/<repo>/` (enable Pages with
 GitHub Actions as source; `.github/workflows/pages.yml` tests, then deploys).
 All paths are relative, so project subpaths work.
 
@@ -35,8 +35,8 @@ All paths are relative, so project subpaths work.
 No build step, no dependencies, no API keys.
 
 ```bash
-git clone https://github.com/ar-engineering-dev/portfolio-tracker.git
-cd portfolio-tracker
+git clone <this-repo-url>
+cd portfolio-tracker-public
 python3 -m http.server 8000
 # open http://localhost:8000 and click "Load fictional sample"
 ```
@@ -69,7 +69,7 @@ Then import your own JSON (format: [docs/data-format.md](docs/data-format.md)).
   prices. Fresh prices are the only thing that needs the network.
 - Modern responsive UI: hero total, last-session gain big and coloured,
   allocation donut, market-status pills, light/dark, installable.
-- Import from file or URL, export back to JSON, local-only persistence.
+- Import by file picker, drag & drop, paste, URL or ?portfolio= deep link; hand-maintained cashEur/shares/avgCost exports auto-normalized, export back to JSON, local-only persistence.
 
 ## Screenshots
 
