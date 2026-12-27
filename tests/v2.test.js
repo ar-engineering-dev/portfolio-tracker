@@ -36,7 +36,11 @@ test("offline snapshot round-trips via localStorage", () => {
     setItem: (k, v) => mem.set(k, v),
     removeItem: (k) => mem.delete(k),
   };
+  // Sample must never persist as the user's portfolio (regression).
   savePortfolio(portfolio);
+  assert.equal(loadPortfolio(), null);
+  savePortfolio({ baseCurrency: "EUR", cash: 1, positions: [
+    { symbol: "VWCE.DE", name: "x", venue: "XETRA", currency: "EUR", quantity: 1, costBasis: 10 }] });
   assert.equal(loadPortfolio().baseCurrency, "EUR");
   saveSnapshot(quotes, new Date("2026-12-27T09:00:00Z"));
   const snap = loadSnapshot();

@@ -8,9 +8,17 @@ const SNAPSHOT_KEY = "portfolio-tracker:snapshot";
 const store = () => globalThis.localStorage;
 
 export function savePortfolio(portfolio) { store().setItem(KEY, JSON.stringify(normalizePortfolio(portfolio))); }
+export const isSamplePortfolio = (p) =>
+  !!p?.positions?.length && p.positions.every((x) => String(x.symbol).startsWith("EXAMPLE-"));
 export function loadPortfolio() {
-  try { const raw = store().getItem(KEY); return raw ? normalizePortfolio(JSON.parse(raw)) : null; }
-  catch { return null; }
+  try {
+    const raw = store().getItem(KEY);
+    const parsed = raw ? normalizePortfolio(JSON.parse(raw)) : null;
+    // Legacy bug: the fictional sample used to be saved over the real
+    // portfolio. Purge it so it never auto-loads as if it were the user's.
+    if (isSamplePortfolio(parsed)) { clearPortfolio(); return null; }
+    return parsed;
+  } catch { return null; }
 }
 export function clearPortfolio() { store().removeItem(KEY); store().removeItem(SNAPSHOT_KEY); }
 

@@ -19,3 +19,11 @@ test("imported portfolio persists across reloads and clears", () => {
   assert.equal(loadPortfolio(), null);
   assert.equal(loadSnapshot(), null);
 });
+test("legacy saved sample is purged, never auto-loaded over user data", () => {
+  savePortfolio({ baseCurrency: "EUR", cash: 2500, positions: [
+    { symbol: "EXAMPLE-WORLD-ETF", name: "x", venue: "XETRA", currency: "EUR", quantity: 40, costBasis: 3600 }] });
+  assert.equal(loadPortfolio(), null);
+  savePortfolio({ baseCurrency: "EUR", cash: 1, positions: [
+    { symbol: "VWCE.DE", name: "x", venue: "XETRA", currency: "EUR", quantity: 1, costBasis: 10 }] });
+  assert.equal(loadPortfolio().positions[0].symbol, "VWCE.DE");
+});

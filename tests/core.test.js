@@ -37,9 +37,12 @@ test("session gain and today gain are different concepts", () => {
   assert.equal(world.todayGain, 0);
 });
 
-test("missing quote is reported, never invented", () => {
+test("missing quote is reported, total estimated at cost, never invented", () => {
   const result = computePortfolio(portfolio, {});
-  assert.equal(result.total, null);
+  // EUR positions at cost + cash; USD/JPY excluded (no FX known), flagged.
+  assert.equal(result.total, 2500 + 3600 + 1400);
+  assert.equal(result.estimated, true);
+  assert.ok(result.rows.every((r) => r.price === null && r.estimated));
   assert.equal(result.missingQuotes.length, portfolio.positions.length);
 });
 

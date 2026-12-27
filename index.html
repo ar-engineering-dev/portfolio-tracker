@@ -14,6 +14,7 @@
   <div><h1>Portfolio Tracker</h1>
   <p class="tagline">Your data stays yours: load a portfolio JSON from your own file or URL. Nothing is uploaded anywhere.</p></div>
 <span class="badge"><span id="netDot" class="dot"></span><span id="netLabel">Online</span></span>
+<span id="savedBadge" class="badge" hidden>Saved in this browser — auto-loads on open</span>
 </header>
 
 <section class="controls" aria-label="Data and refresh controls">
@@ -32,7 +33,6 @@
   </details>
   <button id="exportButton" type="button">Export current JSON</button>
   <button id="clearButton" type="button">Clear saved portfolio</button>
-  <span id="savedBadge" class="muted" hidden>Saved in this browser — auto-loads on open</span>
   <span class="refresh-controls">
     <button id="refreshButton" type="button" title="Refresh quotes now">⟳ Refresh</button>
     <label><input id="autoToggle" type="checkbox"> Auto-refresh</label>
