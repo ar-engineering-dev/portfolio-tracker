@@ -120,3 +120,12 @@ Christmas Day: Xetra and NYSE shut, TSE open) and quote freshness.
 ## Licence
 
 MIT — see [LICENSE](LICENSE).
+
+## Quote snapshot
+
+Browser CORS proxies are unreliable, so `.github/workflows/quotes.yml`
+refreshes `quotes.json` server-side every 15 minutes on weekdays
+(Yahoo, symbols in `data/quote-symbols.json`, plus FX pairs) and commits
+it only when prices change; that push redeploys Pages. The app prefers
+this same-origin snapshot, falls back to live proxies for symbols not in
+it, and flags cost-basis estimates with `*` when no quote exists.

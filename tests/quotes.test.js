@@ -35,3 +35,33 @@ test("missing quote: total falls back to cost, flagged estimated, never blank", 
   assert.equal(r.estimated, true);
   assert.equal(r.missingQuotes.length, 2);
 });
+
+test("snapshot preferred over live proxies, FX from snapshot", async () => {
+  const snapshot = { generatedAt: "2026-12-27T00:00:00Z", quotes: {
+    "6701.T": { price: 5951, previousClose: 5900, quotedAt: "2026-12-25T06:30:00Z", currency: "JPY", source: "yahoo-snapshot" },
+    "SPCX": { price: 155.15, previousClose: 154, quotedAt: "2026-12-24T21:00:00Z", currency: "USD", source: "yahoo-snapshot" },
+    "EURJPY=X": { price: 180 }, "EURUSD=X": { price: 1.1 } } };
+  const fetchImpl = async (url) => {
+    if (String(url).includes("quotes.json")) return new Response(JSON.stringify(snapshot));
+    throw new TypeError("CORS proxy down");
+  };
+  const { quotes, failures } = await fetchQuotes({ baseCurrency: "EUR", positions: [
+    { symbol: "6701.T", currency: "JPY", venue: "TSE" },
+    { symbol: "SPCX", currency: "USD", venue: "NASDAQ" }] }, fetchImpl);
+  assert.deepEqual(failures, []);
+  assert.equal(quotes["6701.T"].price, 5951);
+  assert.ok(Math.abs(quotes["6701.T"].fxToBase - 1 / 180) < 1e-12);
+  assert.ok(Math.abs(quotes.SPCX.fxToBase - 1 / 1.1) < 1e-12);
+});
+
+test("symbol missing from snapshot falls back to live proxy", async () => {
+  const fetchImpl = async (url) => {
+    if (String(url).includes("quotes.json"))
+      return new Response(JSON.stringify({ quotes: { "EURUSD=X": { price: 1.1 } } }));
+    if (!url.includes("allorigins")) throw new TypeError("CORS");
+    return new Response(yahoo(100, 99));
+  };
+  const { quotes, failures } = await fetchQuotes(
+    { baseCurrency: "EUR", positions: [{ symbol: "NVDA", currency: "USD", venue: "NASDAQ" }] }, fetchImpl);
+  assert.deepEqual(failures, []); assert.equal(quotes.NVDA.price, 100);
+});
