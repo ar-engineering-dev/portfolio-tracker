@@ -8,7 +8,7 @@
 
 const STOOQ_URL = "https://stooq.com/q/l/?f=sd2t2ohlcv&h&e=csv&s=";
 const YAHOO_URL = "https://query1.finance.yahoo.com/v8/finance/chart/";
-const PROXY_URLS = ['https://corsproxy.link/?url=', 'https://api.allorigins.win/raw?url='];
+const PROXY_URLS = ['https://corsproxy.site/?url=', 'https://corsproxy.link/?url=', 'https://api.allorigins.win/raw?url='];
 const proxied = (proxy, url) => proxy + encodeURIComponent(url);
 
 async function getText(url, fetchImpl) {
