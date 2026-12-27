@@ -8,8 +8,8 @@
 
 const STOOQ_URL = "https://stooq.com/q/l/?f=sd2t2ohlcv&h&e=csv&s=";
 const YAHOO_URL = "https://query1.finance.yahoo.com/v8/finance/chart/";
-const PROXY = "https://api.allorigins.win/raw?url=";
-const proxied = (url) => PROXY + encodeURIComponent(url);
+const PROXY_URLS = ['https://corsproxy.link/?url=', 'https://api.allorigins.win/raw?url='];
+const proxied = (proxy, url) => proxy + encodeURIComponent(url);
 
 async function getText(url, fetchImpl) {
   const response = await fetchImpl(url, { signal: AbortSignal.timeout?.(8000) });
@@ -17,8 +17,12 @@ async function getText(url, fetchImpl) {
   return response.text();
 }
 async function getTextAny(url, fetchImpl) {
-  try { return await getText(url, fetchImpl); }
-  catch { return getText(proxied(url), fetchImpl); }
+  let lastError;
+  for (const candidate of [url, ...PROXY_URLS.map((proxy) => proxied(proxy, url))]) {
+    try { return await getText(candidate, fetchImpl); }
+    catch (error) { lastError = error; }
+  }
+  throw lastError;
 }
 
 /** Yahoo symbol for a position: native symbol already uses Yahoo suffixes. */
