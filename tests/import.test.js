@@ -47,3 +47,20 @@ test("FX multiplier inverts Stooq pair quote", async () => {
   assert.equal(fx, 0.8);
   assert.equal(await fetchFxToBase("EUR", "EUR"), 1);
 });
+
+test("regression: file-picker shape validates after normalize on every path", async () => {
+  // Exact owner-reported failure: raw shape hit validatePortfolio and every
+  // position complained venue/currency/quantity/costBasis required.
+  const raw = { cashEur: 10, positions: [
+    { symbol: "EXAMPLE.DE", shares: 3, avgCost: 20, costCurrency: "EUR" },
+    { symbol: "9999.T", shares: 100, avgCost: 10, costCurrency: "EUR" }] };
+  for (const out of [parsePortfolioText(JSON.stringify(raw)), normalizePortfolio(raw)]) {
+    assert.deepEqual(validatePortfolio(out), []);
+    assert.ok(out.positions.every((p) => p.venue && p.currency && p.quantity > 0 && p.costBasis >= 0));
+  }
+  const fs = await import("node:fs");
+  const sw = fs.readFileSync(new URL("../sw.js", import.meta.url), "utf8");
+  assert.match(sw, /portfolio-tracker-v3/);
+  assert.match(sw, /src\/import\.js/);
+  assert.match(sw, /network-first/);
+});

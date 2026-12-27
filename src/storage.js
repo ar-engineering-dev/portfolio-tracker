@@ -1,13 +1,15 @@
 // Local-only persistence. Portfolio + last quote snapshot live in this
 // browser's localStorage: the UI paints instantly and works offline with
 // the last known prices (clearly timestamped); fresh prices need network.
+import { normalizePortfolio } from "./import.js";
+
 const KEY = "portfolio-tracker:portfolio";
 const SNAPSHOT_KEY = "portfolio-tracker:snapshot";
 const store = () => globalThis.localStorage;
 
-export function savePortfolio(portfolio) { store().setItem(KEY, JSON.stringify(portfolio)); }
+export function savePortfolio(portfolio) { store().setItem(KEY, JSON.stringify(normalizePortfolio(portfolio))); }
 export function loadPortfolio() {
-  try { const raw = store().getItem(KEY); return raw ? JSON.parse(raw) : null; }
+  try { const raw = store().getItem(KEY); return raw ? normalizePortfolio(JSON.parse(raw)) : null; }
   catch { return null; }
 }
 export function clearPortfolio() { store().removeItem(KEY); store().removeItem(SNAPSHOT_KEY); }

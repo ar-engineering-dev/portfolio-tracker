@@ -3,7 +3,7 @@ import {
   formatMoney, formatSigned, escapeHtml, allocation,
 } from "./core.js";
 import { fetchQuotes } from "./quotes.js";
-import { savePortfolio, loadPortfolio, saveSnapshot, loadSnapshot } from "./storage.js";
+import { savePortfolio, loadPortfolio, clearPortfolio, saveSnapshot, loadSnapshot } from "./storage.js";
 import { mountWidget } from "./widget.js";
 import { parsePortfolioText, normalizePortfolio, portfolioUrlFromSearch } from "./import.js";
 
@@ -22,6 +22,7 @@ async function loadCalendars() {
 }
 
 function setStatus(message) { $("status").textContent = message; }
+function syncSavedUI() { $("savedBadge").hidden = !portfolio; $("clearButton").hidden = !portfolio; }
 
 async function render(quotes) {
   const calendar = await loadCalendars();
@@ -98,7 +99,7 @@ function adoptPortfolio(rawData, sourceLabel) {
     return;
   }
   portfolio = data;
-  savePortfolio(portfolio);
+  savePortfolio(portfolio); syncSavedUI();
   setStatus(`Loaded ${sourceLabel}. Saved locally in this browser only.`);
   refresh();
 }
@@ -158,8 +159,8 @@ $("sampleButton").addEventListener("click", async () => {
     (await fetch("data/sample-portfolio.json")).json(),
     (await fetch("data/sample-quotes.json")).json(),
   ]);
-  portfolio = sample;
-  savePortfolio(portfolio);
+  portfolio = normalizePortfolio(sample);
+  savePortfolio(portfolio); syncSavedUI();
   await render(sampleQuotes);
   setStatus("Fictional sample loaded. Every symbol and amount is invented.");
 });
@@ -175,6 +176,11 @@ $("exportButton").addEventListener("click", () => {
 });
 
 $("refreshButton").addEventListener("click", refresh);
+$("clearButton").addEventListener("click", () => {
+  clearPortfolio(); portfolio = null; syncSavedUI();
+  $("app").hidden = true;
+  setStatus("Saved portfolio cleared from this browser. Import JSON to load it again.");
+});
 
 function restartAutoRefresh() {
   clearInterval(timer);
@@ -185,7 +191,7 @@ function restartAutoRefresh() {
 $("autoToggle").addEventListener("change", restartAutoRefresh);
 $("intervalSelect").addEventListener("change", restartAutoRefresh);
 
-setOnlineUI();
+setOnlineUI(); syncSavedUI();
 if (portfolio) {
   const snap = loadSnapshot();
   if (snap) render(snap.quotes).then(() => setStatus(`Cached prices from ${new Date(snap.savedAt).toLocaleString()} — refreshing…`));
