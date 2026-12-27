@@ -1,6 +1,8 @@
 // Quote loading. No API keys live in this code.
 //
-// Providers, in order: Yahoo Finance chart API (direct), Stooq daily CSV
+// Providers, in order: same-origin quotes.json snapshot refreshed
+// server-side by GitHub Actions (no CORS, most reliable), then Yahoo
+// Finance chart API (direct), Stooq daily CSV
 // (direct), then both again through a public CORS proxy, because Yahoo
 // sends no CORS headers and Stooq's CSV endpoint now bot-walls some
 // clients. A position that fails everywhere is reported missing; the UI
@@ -40,7 +42,7 @@ export async function fetchYahooQuote(symbol, fetchImpl = fetch) {
   if (!(price > 0)) throw new Error(`No Yahoo quote for ${symbol}`);
   return {
     price: Number(price),
-    previousClose: meta?.chartPreviousClose ?? (closes.length > 1 ? closes.at(-2) : null),
+    previousClose: closes.length > 1 ? closes.at(-2) : (meta?.previousClose ?? null), // chartPreviousClose is range start, not last session
     dayStartPrice: meta?.regularMarketOpen ?? null,
     quotedAt: meta?.regularMarketTime
       ? new Date(meta.regularMarketTime * 1000).toISOString() : null,
@@ -88,13 +90,32 @@ export async function fetchFxToBase(currency, baseCurrency, fetchImpl = fetch) {
   return q.price > 0 ? 1 / q.price : 1;
 }
 
+/** Same-origin snapshot written by the scheduled workflow. */
+export async function fetchSnapshot(fetchImpl = fetch) {
+  const res = await fetchImpl("quotes.json", { cache: "no-store" });
+  if (!res.ok) throw new Error(`quotes.json ${res.status}`);
+  const data = await res.json();
+  if (!data?.quotes) throw new Error("quotes.json malformed");
+  return data;
+}
+export function snapshotFx(snapshot, currency, baseCurrency) {
+  if (!currency || currency === baseCurrency) return 1;
+  const direct = snapshot?.quotes?.[`${baseCurrency}${currency}=X`]?.price;
+  if (direct > 0) return 1 / direct;
+  const inverse = snapshot?.quotes?.[`${currency}${baseCurrency}=X`]?.price;
+  return inverse > 0 ? inverse : null;
+}
+
 export async function fetchQuotes(portfolio, fetchImpl = fetch) {
+  const snapshot = await fetchSnapshot(fetchImpl).catch(() => null);
   const fxCache = new Map();
   const fxFor = async (p) => {
     if (p.fxToBase != null) return p.fxToBase;
     const key = `${p.currency}->${portfolio.baseCurrency}`;
     if (!fxCache.has(key)) {
-      fxCache.set(key, fetchFxToBase(p.currency, portfolio.baseCurrency, fetchImpl).catch(() => null));
+      const snapFx = snapshotFx(snapshot, p.currency, portfolio.baseCurrency);
+      fxCache.set(key, snapFx != null ? Promise.resolve(snapFx)
+        : fetchFxToBase(p.currency, portfolio.baseCurrency, fetchImpl).catch(() => null));
     }
     return fxCache.get(key);
   };
@@ -103,7 +124,8 @@ export async function fetchQuotes(portfolio, fetchImpl = fetch) {
   await Promise.all(
     (portfolio.positions || []).map(async (p) => {
       try {
-        const q = await fetchPositionQuote(p, fetchImpl);
+        const snap = snapshot?.quotes?.[yahooSymbol(p)];
+        const q = snap?.price > 0 ? snap : await fetchPositionQuote(p, fetchImpl);
         quotes[p.symbol] = {
           ...q,
           venue: p.venue,

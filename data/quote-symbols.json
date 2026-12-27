@@ -1,0 +1,5 @@
+{
+  "_comment": "Symbols refreshed server-side into quotes.json. Edit freely; no personal data.",
+  "symbols": ["VWCE.DE","SEC0.DE","LYMS.DE","IS3N.DE","IUSN.DE","NVDA","SPCX","6701.T","4204.T","5016.T","SPY","QQQ","VOO","EUNL.DE","SXR8.DE","XDWD.DE","7203.T","6758.T","9984.T","AAPL","MSFT"],
+  "fx": ["EURUSD=X","EURJPY=X","EURGBP=X","EURCHF=X"]
+}
