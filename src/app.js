@@ -6,6 +6,7 @@ import { fetchQuotes } from "./quotes.js";
 import { savePortfolio, loadPortfolio, clearPortfolio, saveSnapshot, loadSnapshot } from "./storage.js";
 import { mountWidget } from "./widget.js";
 import { parsePortfolioText, normalizePortfolio, portfolioUrlFromSearch } from "./import.js";
+import { PALETTE, sortByValue, shareOf, sparklinePoints, trendClass, marketSummary, pushHistory } from "./ui.js";
 
 const $ = (id) => document.getElementById(id);
 const signClass = (n) => (n > 0 ? "positive" : n < 0 ? "negative" : "");
@@ -16,6 +17,8 @@ let viewingSample = false;
 let sampleQuotes = null;
 let calendars = null;
 let timer = null;
+const HISTORY_KEY = "portfolio-tracker-history";
+const loadHistory = () => { try { return JSON.parse(localStorage.getItem(HISTORY_KEY)) || []; } catch { return []; } };
 
 async function loadCalendars() {
   if (!calendars) {
@@ -31,45 +34,66 @@ function syncSavedUI() {
     ? "Viewing fictional sample — your saved portfolio is untouched"
     : "Saved in this browser — auto-loads on open";
   $("clearButton").hidden = !savedPortfolio;
+  $("empty").hidden = Boolean(portfolio);
+  if (!portfolio) $("settings").open = true;
 }
 
 async function render(quotes) {
   const calendar = await loadCalendars();
   const result = computePortfolio(portfolio, quotes);
   const currency = portfolio.baseCurrency;
-  $("app").hidden = false;
+  $("app").hidden = false; $("empty").hidden = true;
   $("total").textContent = formatMoney(result.total, currency) + (result.estimated ? " *" : "");
-  $("split").textContent =
-    `Invested ${formatMoney(result.invested, currency)} · Cash ${formatMoney(result.cash, currency)}`;
+  $("split").innerHTML = `<span>Invested <b>${formatMoney(result.invested, currency)}</b></span><span>Cash <b>${formatMoney(result.cash, currency)}</b></span>`;
+  $("splitInvested").style.width = `${shareOf(result.invested, result.total) * 100}%`;
+  $("splitCash").style.width = `${shareOf(result.cash, result.total) * 100}%`;
   const session = $("sessionGain");
   session.textContent = formatSigned(result.sessionGain, currency);
   session.className = `big-gain ${signClass(result.sessionGain)}`;
   const today = $("todayGain");
   today.textContent = formatSigned(result.todayGain, currency);
   today.className = `today-gain ${signClass(result.todayGain)}`;
-
-  $("positions").innerHTML = result.rows.map((r) => {
+  // Hero chart: totals observed in this browser only, never invented.
+  const history = viewingSample ? [] : pushHistory(loadHistory(), result.total);
+  if (!viewingSample) { try { localStorage.setItem(HISTORY_KEY, JSON.stringify(history)); } catch {} }
+  const values = history.map((h) => h.total);
+  const line = $("chartLine");
+  line.setAttribute("points", sparklinePoints(values.length ? values : [result.total, result.total]));
+  line.setAttribute("class", trendClass(values));
+  $("chartNote").textContent = values.length > 1
+    ? `Value history in this browser · ${values.length} points`
+    : "Chart builds as you open the app — no invented history.";
+  const movers = result.movers;
+  const chips = [...movers.slice(0, 2), ...movers.slice(-2).reverse()].filter((m, i, a) => a.indexOf(m) === i);
+  $("movers").innerHTML = chips.map((m) =>
+    `<div class="mover"><span class="muted">${escapeHtml(m.symbol)}</span><b class="${signClass(m.sessionGain)}">${formatSigned(m.sessionGain, currency)}</b></div>`).join("");
+  const rows = sortByValue(result.rows);
+  $("positionsCount").textContent = `${rows.length} positions`;
+  $("positions").innerHTML = rows.map((r, i) => {
     const market = marketStatus(calendar, r.venue);
     const age = freshness(r.quotedAt);
-    return `<tr>
-      <td><strong>${escapeHtml(r.name)}</strong><br><span class="muted">${escapeHtml(r.symbol)} · ${escapeHtml(r.quantity)} units</span></td>
-      <td class="hide-sm">${escapeHtml(r.venue)}</td>
-      <td><span class="pill ${market.status}">${market.status}</span><br><span class="muted">${escapeHtml(market.reason)}</span></td>
-      <td class="num">${r.price != null ? formatMoney(r.price, r.currency) : "—"}</td>
-      <td>${age.label}${age.stale ? " (stale)" : ""}</td>
-      <td class="num">${formatMoney(r.value, currency)}</td>
-      <td class="num ${signClass(r.sessionGain)}">${formatSigned(r.sessionGain, currency)}</td>
-      <td class="num ${signClass(r.todayGain)}">${formatSigned(r.todayGain, currency)}</td>
-    </tr>`;
+    const share = shareOf(r.value, result.total);
+    return `<article class="position">
+      <div class="pos-top"><div><div class="pos-name">${escapeHtml(r.name)}</div>
+      <div class="pos-sub">${escapeHtml(r.symbol)} · ${escapeHtml(r.quantity)} units · ${escapeHtml(r.venue)}</div></div>
+      <div class="pos-value">${formatMoney(r.value, currency)}${r.estimated ? " *" : ""}<div class="pos-share">${(share * 100).toFixed(1)}% of total</div></div></div>
+      <div class="pos-bar"><span style="width:${share * 100}%;background:${PALETTE[i % PALETTE.length]}"></span></div>
+      <div class="pos-meta">
+        <span class="chip ${signClass(r.sessionGain)}">Session ${formatSigned(r.sessionGain, currency)}</span>
+        <span class="chip ${signClass(r.todayGain)}">Today ${formatSigned(r.todayGain, currency)}</span>
+        <span>${r.price != null ? formatMoney(r.price, r.currency) : "no live price"} · ${age.label}${age.stale ? " (stale)" : ""}</span>
+        <span class="pill ${market.status}">${market.status}</span>
+      </div></article>`;
   }).join("");
   $("missing").textContent = result.missingQuotes.length
     ? `* No live quote for: ${result.missingQuotes.join(", ")} — valued at last known price or cost basis, not invented.`
     : "";
-  const colors = ["#4f46e5","#06b6d4","#f59e0b","#10b981","#ec4899","#8b5cf6","#64748b","#f97316"];
   const slices = allocation(result);
   let acc = 0;
-  $("donut").style.background = slices.length ? `conic-gradient(${slices.map((sl,i)=>{const a=acc;acc+=sl.share*100;return `${colors[i%colors.length]} ${a}% ${acc}%`;}).join(",")})` : "var(--line)";
-  $("legend").innerHTML = slices.map((sl,i)=>`<li><span><span class="swatch" style="background:${colors[i%colors.length]}"></span>${escapeHtml(sl.label)}</span><strong>${(sl.share*100).toFixed(1)}%</strong></li>`).join("");
+  $("donut").style.background = slices.length ? `conic-gradient(${slices.map((sl,i)=>{const a=acc;acc+=sl.share*100;return `${PALETTE[i%PALETTE.length]} ${a}% ${acc}%`;}).join(",")})` : "var(--line)";
+  $("legend").innerHTML = slices.map((sl,i)=>`<li><span><span class="swatch" style="background:${PALETTE[i%PALETTE.length]}"></span>${escapeHtml(sl.label)}</span><strong>${(sl.share*100).toFixed(1)}%</strong></li>`).join("");
+  $("markets").innerHTML = marketSummary(rows, (v) => marketStatus(calendar, v)).map((m) =>
+    `<div class="market"><b>${escapeHtml(m.venue)}</b> <span class="pill ${m.status}">${m.status}</span><span class="muted">${escapeHtml(m.reason)}</span></div>`).join("");
   mountWidget($("widgetMount"), { portfolio, quotes });
 }
 
