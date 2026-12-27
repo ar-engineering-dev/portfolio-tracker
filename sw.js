@@ -2,10 +2,10 @@
 // Prices are never cached here; last quotes live in localStorage snapshot.
 // Bump CACHE on every shell change: cache-first code served a stale app.js
 // that validated raw imports (venue/quantity required) after deploy.
-const CACHE = "portfolio-tracker-v9";
+const CACHE = "portfolio-tracker-v10";
 const SHELL = ["./","./index.html","./widget.html","./styles.css","./icon.svg",
   "./manifest.webmanifest","./src/app.js","./src/core.js","./src/calendars.js",
-  "./src/ui.js","./src/quotes.js","./src/storage.js","./src/widget.js","./src/import.js",
+  "./src/ui.js","./src/history.js","./src/news.js","./src/share.js","./src/quotes.js","./src/storage.js","./src/widget.js","./src/import.js",
   "./data/exchange-calendars.json","./data/sample-portfolio.json","./data/sample-quotes.json"];
 self.addEventListener("install", (e) => e.waitUntil(
   caches.open(CACHE).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting())));
@@ -14,7 +14,7 @@ self.addEventListener("activate", (e) => e.waitUntil(
     .then(() => self.clients.claim())));
 self.addEventListener("fetch", (e) => {
   const url = new URL(e.request.url);
-  if (e.request.method !== "GET" || url.origin !== self.location.origin || url.pathname.endsWith("/quotes.json")) return; // quotes: network only, never cached
+  if (e.request.method !== "GET" || url.origin !== self.location.origin || /\/(quotes|history|news)\.json$/.test(url.pathname)) return; // quotes: network only, never cached
   const put = (res) => { const copy = res.clone(); caches.open(CACHE).then((c) => c.put(e.request, copy)); return res; };
   // Code/markup: network-first so deploys land immediately; cache = offline fallback.
   if (e.request.mode === "navigate" || /\.(?:html|js|css)$/.test(url.pathname)) {

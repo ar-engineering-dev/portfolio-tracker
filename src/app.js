@@ -7,6 +7,9 @@ import { savePortfolio, loadPortfolio, clearPortfolio, saveSnapshot, loadSnapsho
 import { mountWidget } from "./widget.js";
 import { parsePortfolioText, normalizePortfolio, portfolioUrlFromSearch } from "./import.js";
 import { PALETTE, sortByValue, shareOf, sparklinePoints, trendClass, marketSummary, pushHistory } from "./ui.js";
+import { RANGES, portfolioSeries, filterRange, seriesChange } from "./history.js";
+import { OFFICIAL_SOURCES, officialLink, newsForPositions, fetchNews } from "./news.js";
+import { anonymizedShare, shareLink, parseShareHash, compareShares } from "./share.js";
 
 const $ = (id) => document.getElementById(id);
 const signClass = (n) => (n > 0 ? "positive" : n < 0 ? "negative" : "");
@@ -17,6 +20,9 @@ let viewingSample = false;
 let sampleQuotes = null;
 let calendars = null;
 let timer = null;
+let lastResult = null;
+let historyData = null, historyRange = localStorage.getItem("portfolio-tracker-range") || "1M";
+let sharedPortfolio = parseShareHash(location.hash); // compare only, never overwrites saved
 const HISTORY_KEY = "portfolio-tracker-history";
 const loadHistory = () => { try { return JSON.parse(localStorage.getItem(HISTORY_KEY)) || []; } catch { return []; } };
 
@@ -53,16 +59,14 @@ async function render(quotes) {
   const today = $("todayGain");
   today.textContent = formatSigned(result.todayGain, currency);
   today.className = `today-gain ${signClass(result.todayGain)}`;
-  // Hero chart: totals observed in this browser only, never invented.
-  const history = viewingSample ? [] : pushHistory(loadHistory(), result.total);
-  if (!viewingSample) { try { localStorage.setItem(HISTORY_KEY, JSON.stringify(history)); } catch {} }
-  const values = history.map((h) => h.total);
-  const line = $("chartLine");
-  line.setAttribute("points", sparklinePoints(values.length ? values : [result.total, result.total]));
-  line.setAttribute("class", trendClass(values));
-  $("chartNote").textContent = values.length > 1
-    ? `Value history in this browser · ${values.length} points`
-    : "Chart builds as you open the app — no invented history.";
+  lastResult = result;
+  // Hero chart: daily closes from the server-side history snapshot,
+  // filtered locally per range. Falls back to totals observed here.
+  const local = viewingSample ? [] : pushHistory(loadHistory(), result.total);
+  if (!viewingSample) { try { localStorage.setItem(HISTORY_KEY, JSON.stringify(local)); } catch {} }
+  renderChart(result, local);
+  renderCompare();
+  if ($("newsToggle").checked) renderNews();
   const movers = result.movers;
   const chips = [...movers.slice(0, 2), ...movers.slice(-2).reverse()].filter((m, i, a) => a.indexOf(m) === i);
   $("movers").innerHTML = chips.map((m) =>
@@ -96,6 +100,101 @@ async function render(quotes) {
     `<div class="market"><b>${escapeHtml(m.venue)}</b> <span class="pill ${m.status}">${m.status}</span><span class="muted">${escapeHtml(m.reason)}</span></div>`).join("");
   mountWidget($("widgetMount"), { portfolio, quotes });
 }
+
+function renderChart(result, local = loadHistory()) {
+  const currency = portfolio.baseCurrency;
+  $("rangeBar").innerHTML = RANGES.map((r) =>
+    `<button type="button" data-range="${r.id}" aria-pressed="${r.id === historyRange}">${r.label}</button>`).join("");
+  const daily = historyData && !viewingSample ? portfolioSeries(portfolio, historyData) : [];
+  const sliced = filterRange(daily, historyRange);
+  const values = sliced.length > 1 ? sliced.map((x) => x.total) : local.map((h) => h.total);
+  const line = $("chartLine");
+  line.setAttribute("points", sparklinePoints(values.length ? values : [result.total, result.total]));
+  line.setAttribute("class", trendClass(values));
+  const change = seriesChange(sliced);
+  $("chartNote").textContent = change
+    ? `${historyRange}: ${formatSigned(change.absolute, currency)} (${change.percent?.toFixed(2)}%) · ${change.from} → ${change.to} · daily closes, current cash held constant`
+    : "Loading daily history… chart builds from observed totals meanwhile.";
+}
+async function loadHistoryData() {
+  if (historyData) return historyData;
+  try {
+    const res = await fetch("history.json", { cache: "no-store" });
+    if (res.ok) historyData = await res.json();
+  } catch {}
+  if (historyData && portfolio && lastResult) renderChart(lastResult);
+  return historyData;
+}
+$("rangeBar").addEventListener("click", (e) => {
+  const id = e.target.closest("[data-range]")?.dataset.range;
+  if (!id) return;
+  historyRange = id;
+  try { localStorage.setItem("portfolio-tracker-range", id); } catch {}
+  if (lastResult) renderChart(lastResult);
+});
+
+let newsData = null;
+async function renderNews() {
+  const list = $("newsList");
+  if (!newsData) {
+    list.innerHTML = '<p class="muted">Loading news snapshot…</p>';
+    newsData = await fetchNews().catch(() => null);
+  }
+  if (!newsData) { list.innerHTML = '<p class="muted">News snapshot unavailable right now.</p>'; return; }
+  const items = newsForPositions(newsData, portfolio.positions);
+  list.innerHTML = items.length ? items.map((i) =>
+    `<div class="news-item"><a href="${escapeHtml(i.link)}" target="_blank" rel="noopener noreferrer">${escapeHtml(i.title)}</a>
+     <div class="news-meta">${escapeHtml(i.symbol)} · ${escapeHtml(i.source)} · ${i.publishedAt ? new Date(i.publishedAt).toLocaleDateString() : ""}</div></div>`).join("")
+    : '<p class="muted">No headlines for your positions in the latest snapshot.</p>';
+  const official = portfolio.positions.map((p) => [p.symbol, officialLink(p)]).filter(([, l]) => l);
+  $("officialSources").innerHTML =
+    `<p class="muted note">Official sources: ${OFFICIAL_SOURCES.map((o) =>
+      `<a href="${o.url}" target="_blank" rel="noopener noreferrer">${escapeHtml(o.name)}</a>`).join(" · ")}</p>` +
+    (official.length ? `<p class="muted note">Filings: ${official.map(([sym, l]) =>
+      `<a href="${l.url}" target="_blank" rel="noopener noreferrer">${escapeHtml(sym)} (${escapeHtml(l.name)})</a>`).join(" · ")}</p>` : "");
+}
+$("newsToggle").checked = localStorage.getItem("portfolio-tracker-news") === "1";
+$("newsToggle").addEventListener("change", () => {
+  try { localStorage.setItem("portfolio-tracker-news", $("newsToggle").checked ? "1" : "0"); } catch {}
+  if ($("newsToggle").checked) { $("newsCard").open = true; renderNews(); }
+  else $("newsList").innerHTML = "";
+});
+
+function renderCompare() {
+  const card = $("compareCard");
+  if (!sharedPortfolio || !lastResult) { card.hidden = true; return; }
+  const mine = anonymizedShare(lastResult, portfolio.baseCurrency);
+  const cmp = compareShares(mine, sharedPortfolio);
+  card.hidden = false;
+  $("compareNote").textContent =
+    `Weights only, compared locally — nothing uploaded. Overlap ${(cmp.overlap * 100).toFixed(1)}% · cash mine ${(cmp.myCash * 100).toFixed(1)}% vs shared ${(cmp.theirCash * 100).toFixed(1)}%.`;
+  $("compareTable").innerHTML = `<table class="compare-table"><thead><tr><th>Symbol</th><th>Mine</th><th>Shared</th><th>Diff</th></tr></thead><tbody>${
+    cmp.rows.map((r) => `<tr><td>${escapeHtml(r.symbol)}</td><td>${(r.mine * 100).toFixed(1)}%</td><td>${(r.theirs * 100).toFixed(1)}%</td><td class="${signClass(r.diff)}">${r.diff >= 0 ? "+" : "−"}${Math.abs(r.diff * 100).toFixed(1)}%</td></tr>`).join("")
+  }</tbody></table>`;
+}
+$("compareClear").addEventListener("click", () => {
+  sharedPortfolio = null; history.replaceState(null, "", location.pathname + location.search); renderCompare();
+});
+$("compareForm").addEventListener("submit", (e) => {
+  e.preventDefault();
+  const parsed = parseShareHash(new URL($("compareInput").value.trim(), location.href).hash);
+  if (!parsed) { setStatus("That link has no anonymized portfolio in it."); return; }
+  sharedPortfolio = parsed; renderCompare();
+  setStatus("Shared portfolio loaded for local comparison only.");
+});
+$("shareButton").addEventListener("click", async () => {
+  if (!lastResult) { setStatus("Load a portfolio first."); return; }
+  const link = shareLink(anonymizedShare(lastResult, portfolio.baseCurrency), location.href);
+  try { await navigator.clipboard.writeText(link); setStatus("Anonymized link copied — weights only, no amounts."); }
+  catch { prompt("Copy your anonymized share link:", link); }
+});
+$("shareExportButton").addEventListener("click", () => {
+  if (!lastResult) { setStatus("Load a portfolio first."); return; }
+  const blob = new Blob([JSON.stringify(anonymizedShare(lastResult, portfolio.baseCurrency), null, 2)], { type: "application/json" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob); a.download = "portfolio-anonymized.json"; a.click();
+  URL.revokeObjectURL(a.href);
+});
 
 function setOnlineUI() {
   const online = navigator.onLine;
@@ -235,6 +334,7 @@ $("autoToggle").addEventListener("change", restartAutoRefresh);
 $("intervalSelect").addEventListener("change", restartAutoRefresh);
 
 setOnlineUI(); syncSavedUI();
+loadHistoryData();
 if (portfolio) {
   const snap = loadSnapshot();
   if (snap) render(snap.quotes).then(() => setStatus(`Cached prices from ${new Date(snap.savedAt).toLocaleString()} — refreshing…`));

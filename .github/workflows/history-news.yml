@@ -1,0 +1,28 @@
+name: History and news snapshot
+on:
+  schedule:
+    - cron: "30 22 * * 1-5" # once per weekday evening, low consumption
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: history-news
+  cancel-in-progress: true
+jobs:
+  snapshot:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: node scripts/fetch-history.mjs
+      - run: node scripts/fetch-news.mjs
+        continue-on-error: true # news is optional; history is the core
+      - name: Commit snapshots if changed
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add history.json news.json
+          git diff --cached --quiet || git commit -m "chore: refresh history and news snapshots"
+          git push
