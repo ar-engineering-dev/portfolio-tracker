@@ -35,3 +35,6 @@ th{font-size:.74rem;text-transform:uppercase;letter-spacing:.06em;color:var(--mu
 .widget-page{max-width:440px;margin:0 auto;padding:18px}
 .flash{animation:flash .6s ease}@keyframes flash{from{box-shadow:0 0 0 3px #f7900966}to{box-shadow:none}}
 footer{color:var(--muted);margin-top:26px;font-size:.92rem}a{color:var(--accent)}
+
+.paste-box{flex-basis:100%}.paste-box textarea{width:100%;font:inherit;padding:.7rem;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink);margin:.5rem 0}
+body.dragging{outline:3px dashed var(--accent);outline-offset:-10px}

@@ -23,7 +23,24 @@ export async function fetchStooqQuote(quoteSymbol, fetchImpl = fetch) {
   };
 }
 
+/** FX multiplier currency->base via Stooq pair (e.g. EURUSD = USD per EUR). */
+export async function fetchFxToBase(currency, baseCurrency, fetchImpl = fetch) {
+  if (!currency || !baseCurrency || currency === baseCurrency) return 1;
+  const pair = `${baseCurrency}${currency}`.toLowerCase();
+  const q = await fetchStooqQuote(pair, fetchImpl);
+  return q.price > 0 ? 1 / q.price : 1;
+}
+
 export async function fetchQuotes(portfolio, fetchImpl = fetch) {
+  const fxCache = new Map();
+  const fxFor = async (p) => {
+    if (p.fxToBase != null) return p.fxToBase;
+    const key = `${p.currency}->${portfolio.baseCurrency}`;
+    if (!fxCache.has(key)) {
+      fxCache.set(key, fetchFxToBase(p.currency, portfolio.baseCurrency, fetchImpl).catch(() => 1));
+    }
+    return fxCache.get(key);
+  };
   const quotes = {};
   const failures = [];
   await Promise.all(
@@ -35,7 +52,7 @@ export async function fetchQuotes(portfolio, fetchImpl = fetch) {
           ...q,
           venue: p.venue,
           currency: p.currency,
-          fxToBase: p.fxToBase ?? 1,
+          fxToBase: await fxFor(p),
           previousClose: p.previousClose ?? null,
         };
       } catch {

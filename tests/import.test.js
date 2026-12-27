@@ -1,0 +1,49 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { normalizePortfolio, parsePortfolioText, portfolioUrlFromSearch } from "../src/import.js";
+import { validatePortfolio } from "../src/core.js";
+import { fetchFxToBase } from "../src/quotes.js";
+
+// Fictional data only — shape mirrors common hand-maintained exports.
+test("datos-style JSON (cashEur/shares/avgCost/purchases) normalizes", () => {
+  const out = normalizePortfolio({
+    cashEur: 1000, version: 3, revision: 7,
+    positions: [
+      { symbol: "EXAMPLE.DE", name: "Example DE", shares: 10, avgCost: 50, costCurrency: "EUR", isin: "XX0000000000" },
+      { symbol: "EXAMPLE", name: "Example US", shares: 2, costCurrency: "EUR",
+        purchases: [{ shares: 2, price: 100, fees: 1, currency: "EUR" }] },
+      { symbol: "9999.T", name: "Example JP", shares: 100, avgCost: 10, costCurrency: "EUR" },
+    ],
+  });
+  assert.equal(out.baseCurrency, "EUR");
+  assert.equal(out.cash, 1000);
+  assert.deepEqual(out.positions.map((p) => [p.venue, p.currency, p.quoteSymbol]), [
+    ["XETRA", "EUR", "example.de"],
+    ["NASDAQ", "USD", "example.us"],
+    ["TSE", "JPY", "9999.jp"],
+  ]);
+  assert.equal(out.positions[0].costBasis, 500);
+  assert.equal(out.positions[1].costBasis, 201);
+  assert.deepEqual(validatePortfolio(out), []);
+});
+
+test("native format passes through; paste text parses with BOM", () => {
+  const native = { baseCurrency: "EUR", cash: 5, positions: [
+    { symbol: "EXAMPLE-WORLD-ETF", name: "Example", venue: "XETRA", currency: "EUR", quantity: 1, costBasis: 10 }] };
+  assert.equal(normalizePortfolio(native).positions[0].quoteSymbol, undefined);
+  assert.equal(parsePortfolioText("\uFEFF " + JSON.stringify(native)).cash, 5);
+});
+
+test("?portfolio= deep link accepts http(s) only", () => {
+  assert.equal(portfolioUrlFromSearch("?portfolio=https%3A%2F%2Fexample.com%2Fp.json"),
+    "https://example.com/p.json");
+  assert.equal(portfolioUrlFromSearch("?url=javascript:alert(1)"), null);
+  assert.equal(portfolioUrlFromSearch(""), null);
+});
+
+test("FX multiplier inverts Stooq pair quote", async () => {
+  const csv = "Symbol,Date,Time,Open,High,Low,Close,Volume\nEURUSD,2026-12-27,00:00:00,1.25,1.25,1.25,1.25,0";
+  const fx = await fetchFxToBase("USD", "EUR", async () => ({ ok: true, text: async () => csv }));
+  assert.equal(fx, 0.8);
+  assert.equal(await fetchFxToBase("EUR", "EUR"), 1);
+});

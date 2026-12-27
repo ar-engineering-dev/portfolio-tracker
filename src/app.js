@@ -5,6 +5,7 @@ import {
 import { fetchQuotes } from "./quotes.js";
 import { savePortfolio, loadPortfolio, saveSnapshot, loadSnapshot } from "./storage.js";
 import { mountWidget } from "./widget.js";
+import { parsePortfolioText, normalizePortfolio, portfolioUrlFromSearch } from "./import.js";
 
 const $ = (id) => document.getElementById(id);
 const signClass = (n) => (n > 0 ? "positive" : n < 0 ? "negative" : "");
@@ -89,7 +90,8 @@ window.addEventListener("online", refresh);
 window.addEventListener("offline", refresh);
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("./sw.js").catch(() => {});
 
-function adoptPortfolio(data, sourceLabel) {
+function adoptPortfolio(rawData, sourceLabel) {
+  const data = normalizePortfolio(rawData);
   const errors = validatePortfolio(data);
   if (errors.length) {
     setStatus(`Could not load ${sourceLabel}: ${errors.join(" ")}`);
@@ -105,7 +107,7 @@ $("fileInput").addEventListener("change", async (event) => {
   const file = event.target.files[0];
   if (!file) return;
   try {
-    adoptPortfolio(JSON.parse(await file.text()), file.name);
+    adoptPortfolio(parsePortfolioText(await file.text()), file.name);
   } catch {
     setStatus(`${file.name} is not valid JSON.`);
   }
@@ -116,14 +118,41 @@ $("urlForm").addEventListener("submit", async (event) => {
   const url = $("urlInput").value.trim();
   if (!url) return;
   try {
-    const response = await fetch(url);
-    if (!response.ok) throw new Error(String(response.status));
-    adoptPortfolio(await response.json(), "URL");
+    await loadFromUrl(url);
   } catch {
     setStatus("Could not fetch that URL. If it is a Google Drive link, use the direct-download form and check sharing/CORS — see docs/data-format.md.");
   }
 });
 
+async function loadFromUrl(url) {
+  const response = await fetch(url);
+  if (!response.ok) throw new Error(String(response.status));
+  adoptPortfolio(parsePortfolioText(await response.text()), "URL");
+}
+$("pasteButton").addEventListener("click", () => {
+  const text = $("pasteInput").value.trim();
+  if (!text) { setStatus("Paste your portfolio JSON first."); return; }
+  try { adoptPortfolio(parsePortfolioText(text), "pasted JSON"); }
+  catch { setStatus("Pasted text is not valid JSON."); }
+});
+for (const type of ["dragenter", "dragover"]) {
+  window.addEventListener(type, (e) => { e.preventDefault(); document.body.classList.add("dragging"); });
+}
+for (const type of ["dragleave", "drop"]) {
+  window.addEventListener(type, (e) => { e.preventDefault(); document.body.classList.remove("dragging"); });
+}
+window.addEventListener("drop", async (e) => {
+  const file = e.dataTransfer?.files?.[0];
+  if (!file) return;
+  try { adoptPortfolio(parsePortfolioText(await file.text()), file.name); }
+  catch { setStatus(`${file.name} is not valid JSON.`); }
+});
+const deepLink = portfolioUrlFromSearch(location.search);
+if (deepLink) {
+  $("urlInput").value = deepLink;
+  loadFromUrl(deepLink).catch(() =>
+    setStatus("Could not fetch the ?portfolio= URL. Check sharing/CORS — see docs/data-format.md."));
+}
 $("sampleButton").addEventListener("click", async () => {
   const [sample, sampleQuotes] = await Promise.all([
     (await fetch("data/sample-portfolio.json")).json(),

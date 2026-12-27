@@ -62,3 +62,26 @@ virus-scan interstitial for larger files. For real portfolios, Option A is
 the recommended route. This app contains no Drive credentials and performs
 no OAuth; if you want authenticated sync, fork it and add your own flow
 with your own client ID, kept out of the repository.
+
+## Importing from the demo page
+
+Four ways, all local-only (nothing is uploaded):
+
+1. **Import portfolio JSON** — file picker.
+2. **Drag & drop** the `.json` file anywhere on the page.
+3. **Paste JSON** — expand the box, paste, load.
+4. **URL / deep link** — paste a direct-download URL, or open the demo as
+   `?portfolio=<url-encoded JSON URL>` (alias `?url=`). The URL is fetched
+   by your browser, so it must allow CORS; a private Drive file will not.
+   Never put a private portfolio URL in a shared link.
+
+### Also accepted: hand-maintained export shape
+
+Exports shaped like `{ "cashEur": …, "positions": [{ "symbol", "name",
+"shares", "avgCost", "costCurrency", "isin", "purchases": [{ "shares",
+"price", "fees" }] }] }` are normalized automatically: `cashEur` → cash in
+EUR, `shares` → quantity, cost basis from purchases (price × shares + fees)
+or `avgCost × shares`, venue/currency/quote symbol inferred from the ticker
+suffix (`.DE` → Xetra/EUR, `.T` → TSE/JPY, bare ticker → Nasdaq/USD), and
+FX to the base currency fetched from the quote provider. Explicit fields
+always win over inference.
