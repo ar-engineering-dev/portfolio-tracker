@@ -4,6 +4,7 @@
 import { computePortfolio, formatMoney, formatSigned, escapeHtml } from "./core.js";
 import { fetchQuotes } from "./quotes.js";
 import { loadPortfolio, loadSnapshot, saveSnapshot } from "./storage.js";
+import { normalizePortfolio } from "./import.js";
 
 const signClass = (n) => (n > 0 ? "positive" : n < 0 ? "negative" : "");
 
@@ -29,7 +30,8 @@ export function renderWidget(el, portfolio, quotes) {
   return result;
 }
 
-export function mountWidget(el, { portfolio = loadPortfolio(), quotes = null } = {}) {
+export function mountWidget(el, { portfolio: rawPortfolio = loadPortfolio(), quotes = null } = {}) {
+  const portfolio = rawPortfolio ? normalizePortfolio(rawPortfolio) : null;
   if (!portfolio) {
     el.innerHTML = `<div class="widget card"><p>No portfolio loaded yet. Open the main page and import your JSON first.</p></div>`;
     return;
