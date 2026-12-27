@@ -8,8 +8,7 @@
 
 const STOOQ_URL = "https://stooq.com/q/l/?f=sd2t2ohlcv&h&e=csv&s=";
 const YAHOO_URL = "https://query1.finance.yahoo.com/v8/finance/chart/";
-const PROXY_URLS = ['https://corsproxy.site/?url=', 'https://corsproxy.link/?url=', 'https://api.allorigins.win/raw?url='];
-const proxied = (proxy, url) => proxy + encodeURIComponent(url);
+const PROXIES = ["https://corsproxy.site/?url=","https://corsproxy.link/?url=","https://api.allorigins.win/raw?url="];
 
 async function getText(url, fetchImpl) {
   const response = await fetchImpl(url, { signal: AbortSignal.timeout?.(8000) });
@@ -17,12 +16,13 @@ async function getText(url, fetchImpl) {
   return response.text();
 }
 async function getTextAny(url, fetchImpl) {
-  let lastError;
-  for (const candidate of [url, ...PROXY_URLS.map((proxy) => proxied(proxy, url))]) {
-    try { return await getText(candidate, fetchImpl); }
-    catch (error) { lastError = error; }
+  try { return await getText(url, fetchImpl); } catch {}
+  let last;
+  for (const proxy of PROXIES) {
+    try { return await getText(proxy + encodeURIComponent(url), fetchImpl); }
+    catch (e) { last = e; }
   }
-  throw lastError;
+  throw last;
 }
 
 /** Yahoo symbol for a position: native symbol already uses Yahoo suffixes. */
@@ -112,7 +112,7 @@ export async function fetchQuotes(portfolio, fetchImpl = fetch) {
           fxToBase: (await fxFor(p)) ?? p.fxToBase ?? (p.currency === portfolio.baseCurrency ? 1 : null),
           previousClose: q.previousClose ?? p.previousClose ?? null,
         };
-        if (quotes[p.symbol].fxToBase == null) { delete quotes[p.symbol]; failures.push(p.symbol); }
+        if (quotes[p.symbol].fxToBase == null) failures.push(p.symbol); // core falls back to cost, flagged estimated
       } catch {
         failures.push(p.symbol);
       }

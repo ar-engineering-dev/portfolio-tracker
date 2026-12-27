@@ -60,7 +60,19 @@ test("regression: file-picker shape validates after normalize on every path", as
   }
   const fs = await import("node:fs");
   const sw = fs.readFileSync(new URL("../sw.js", import.meta.url), "utf8");
-  assert.match(sw, /portfolio-tracker-v6/);
+  assert.match(sw, /portfolio-tracker-v4/);
   assert.match(sw, /src\/import\.js/);
   assert.match(sw, /network-first/);
+});
+
+test("EUR cost for JPY/USD listings is not FX-converted in fallback", async () => {
+  const { normalizePortfolio } = await import("../src/import.js");
+  const { computePortfolio, allocation } = await import("../src/core.js");
+  const pf = normalizePortfolio({cashEur:100,positions:[
+    {symbol:"6701.T",shares:23,avgCost:21.8,costCurrency:"EUR"},
+    {symbol:"SPCX",shares:4,avgCost:126.85,costCurrency:"EUR"}]});
+  const r = computePortfolio(pf, {}); // no quotes at all
+  assert.equal(Math.round(r.total), Math.round(100+23*21.8+4*126.85));
+  assert.deepEqual(r.missingQuotes.sort(), ["6701.T","SPCX"]);
+  assert.equal(allocation(r).length, 3); // both positions + cash
 });

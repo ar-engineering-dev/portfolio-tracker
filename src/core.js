@@ -37,11 +37,11 @@ export function computePortfolio(portfolio, quotes = {}) {
       (p.currency === portfolio.baseCurrency ? 1 : null);
     const fx = Number(fxKnown ?? 1);
     const price = q.price != null ? Number(q.price) : null;
-    const cost = Number(p.costBasis) * fx;
+    const cost = p.costBasisBase != null ? Number(p.costBasisBase) : Number(p.costBasis) * fx;
     // No live quote: fall back to cost basis so the total is never blank,
     // flagged estimated so the UI can say so instead of inventing a price.
-    const estimated = price == null;
-    const value = estimated ? (fxKnown != null ? cost : null) : price * Number(p.quantity) * fx;
+    const estimated = price == null || fxKnown == null;
+    const value = estimated ? (p.costBasisBase != null || fxKnown != null ? cost : null) : price * Number(p.quantity) * fx;
     const gain = (reference) =>
       price != null && reference != null
         ? (price - Number(reference)) * Number(p.quantity) * fx
@@ -79,7 +79,7 @@ export function computePortfolio(portfolio, quotes = {}) {
     movers: [...rows]
       .filter((r) => r.sessionGain != null)
       .sort((a, b) => b.sessionGain - a.sessionGain),
-    missingQuotes: rows.filter((r) => r.price == null).map((r) => r.symbol),
+    missingQuotes: rows.filter((r) => r.estimated).map((r) => r.symbol),
   };
 }
 
