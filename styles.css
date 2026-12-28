@@ -11,7 +11,7 @@ h1{font-size:1.35rem;letter-spacing:-.02em;margin:0;line-height:1.1}.saved{margi
 #status{margin:0;min-height:1.3em;color:var(--muted);font-size:.88rem}#status.offline{color:#b54708;font-weight:650}
 main{display:flex;flex-direction:column;gap:14px}main[hidden]{display:none}
 .card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:18px;box-shadow:0 10px 28px #10182812}
-.hero{background:linear-gradient(145deg,#1e1b4b,#4f46e5 58%,#0891b2);color:#fff;border-radius:26px;padding:22px 20px 18px;box-shadow:0 18px 40px #312e8155}
+.hero{background:#0b1020;color:#fff;border:1px solid #22304f;border-radius:26px;padding:22px 20px 18px}
 .label{text-transform:uppercase;letter-spacing:.09em;font-size:.72rem;font-weight:750;opacity:.78}
 .total{font-size:clamp(2.5rem,11vw,3.6rem);font-weight:850;letter-spacing:-.045em;line-height:1.02;font-variant-numeric:tabular-nums}
 .hero-gains{display:flex;justify-content:space-between;align-items:end;gap:16px;margin-top:10px}
@@ -83,8 +83,8 @@ body.dragging{outline:3px dashed var(--accent);outline-offset:-10px}
 .chart-wrap{position:relative;margin-top:8px}
 .chart{width:100%;height:auto;display:block;touch-action:pan-y;cursor:crosshair;outline:none}
 .chart:focus-visible{outline:2px solid #fff;outline-offset:2px;border-radius:12px}
-.chart-area{fill:#ffffff22}
-#chartGrid line{stroke:#ffffff2b;stroke-width:1}
+.chart-area{fill:#22c55e14}.chart-intraday{stroke:#facc15;stroke-width:1.2;stroke-dasharray:3 3;opacity:.38;stroke-linejoin:round}.total.flash{transition:color .3s;color:#6ce9a6}.dot.live{animation:pulse 1.6s infinite}@keyframes pulse{50%{opacity:.35}}
+#chartGrid line{stroke:#ffffff14;stroke-width:1}
 .chart-axis text{fill:#ffffffc9;font-size:10px;font-variant-numeric:tabular-nums}
 #crossLine{stroke:#fff;stroke-width:1.5;stroke-dasharray:4 3}
 #crossDot{fill:#fff;stroke:#312e81;stroke-width:2.5}
