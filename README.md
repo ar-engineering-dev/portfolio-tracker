@@ -1,5 +1,16 @@
 # Portfolio Tracker v2
 
+## At a glance
+
+| | |
+|---|---|
+| **Problem** | Broker apps reset “today” at midnight while half your markets (Xetra, Nasdaq, TSE) are shut; stale prices look live and the last real session gain disappears. |
+| **Solution** | Person-agnostic, offline-first dashboard: last full session gain per venue (big, coloured), broker-style today, quote age/staleness, rule-based exchange calendars for any year, history, XIRR/TTWROR — your JSON stays in your browser. |
+| **Stack** | Vanilla JS modules, no build step, no dependencies, PWA/service worker, GitHub Actions quote/history snapshots |
+| **Tests** | `node --test` — 54 tests: calendars beyond 2027, session vs today, FX/totals, import normalization, offline snapshot, HTML escaping |
+| **Try it** | Live demo below, or `python3 -m http.server 8000` and load the fictional sample |
+
+
 A small, person-agnostic portfolio dashboard that runs entirely in your
 browser. It shows your total value, the gain over each venue's **last full
 trading session** (big and in colour, because that is the number that still
@@ -26,8 +37,7 @@ refresh button.
 
 ## Live demo
 
-GitHub Pages: `https://<owner>.github.io/<repo>/` (enable Pages with
-GitHub Actions as source; `.github/workflows/pages.yml` tests, then deploys).
+**Live demo: https://ar-engineering-dev.github.io/portfolio-tracker/** — load the fictional sample, or import your own JSON (it never leaves your browser).
 All paths are relative, so project subpaths work.
 
 ## Quick start
@@ -35,8 +45,8 @@ All paths are relative, so project subpaths work.
 No build step, no dependencies, no API keys.
 
 ```bash
-git clone <this-repo-url>
-cd portfolio-tracker-public
+git clone https://github.com/ar-engineering-dev/portfolio-tracker.git
+cd portfolio-tracker
 python3 -m http.server 8000
 # open http://localhost:8000 and click "Load fictional sample"
 ```
@@ -113,7 +123,7 @@ quote are reported as missing — the app never invents a price.
 node --test
 ```
 
-The suite (16 tests) covers rule calendars beyond 2027, offline snapshot, HTML escaping, allocation, totals/FX, session vs today gain, missing quotes, movers,
+The suite (54 tests) covers rule calendars beyond 2027, offline snapshot, HTML escaping, allocation, totals/FX, session vs today gain, missing quotes, movers,
 holiday/weekend/extended-hours/early-close market status (including
 Christmas Day: Xetra and NYSE shut, TSE open) and quote freshness.
 
