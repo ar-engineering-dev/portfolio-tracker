@@ -1,0 +1,31 @@
+name: unpack-once
+on:
+  push:
+    branches: [feat/portfolio-android-widget]
+    paths: [.github/workflows/unpack-once.yml]
+permissions:
+  contents: write
+jobs:
+  unpack:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: feat/portfolio-android-widget
+      - run: |
+          set -x
+          unzip -l portfolio-android-widget.zip
+          mkdir -p /tmp/u && unzip -q -o portfolio-android-widget.zip -d /tmp/u
+          SRC=$(python3 -c "import os; e=os.listdir('/tmp/u'); print('/tmp/u/'+e[0] if len(e)==1 and os.path.isdir('/tmp/u/'+e[0]) else '/tmp/u')")
+          echo "SRC=$SRC"
+          diff -r "$SRC/.github/workflows" .github/workflows || true
+          rsync -a --exclude=.github/workflows/ "$SRC/" ./
+          rm portfolio-android-widget.zip .github/workflows/unpack-once.yml
+          git status --short
+          node --test; echo "node-test-exit:$?"
+          git config user.name ar-engineering-dev
+          git config user.email ar-engineering-dev@users.noreply.github.com
+          git add -A
+          git diff --cached --stat
+          git commit -m "feat: portfolio android widget"
+          git push origin HEAD:feat/portfolio-android-widget
