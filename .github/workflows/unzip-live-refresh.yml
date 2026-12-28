@@ -1,0 +1,31 @@
+name: Unzip live-refresh
+on:
+  push:
+    branches: [feat/live-refresh]
+    paths: [portfolio-live-refresh.zip]
+permissions:
+  contents: write
+jobs:
+  unzip:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: feat/live-refresh
+      - name: Unpack
+        run: |
+          set -e
+          rm -rf /tmp/unpacked && mkdir -p /tmp/unpacked
+          unzip -o portfolio-live-refresh.zip -d /tmp/unpacked
+          if [ -d /tmp/unpacked/.github/workflows ]; then
+            mkdir -p .pending-workflows
+            cp -R /tmp/unpacked/.github/workflows/. .pending-workflows/
+            rm -rf /tmp/unpacked/.github/workflows
+          fi
+          cp -R /tmp/unpacked/. .
+          rm -f portfolio-live-refresh.zip .github/workflows/unzip-live-refresh.yml
+          git config user.name github-actions[bot]
+          git config user.email 41898282+github-actions[bot]@users.noreply.github.com
+          git add -A
+          git commit -m "feat: live refresh"
+          git push origin HEAD:feat/live-refresh
