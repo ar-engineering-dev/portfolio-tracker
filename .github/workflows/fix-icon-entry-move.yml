@@ -14,9 +14,8 @@ jobs:
           ref: fix/icon-entry
       - name: Move package contents to repo root
         run: |
-          rsync -a --exclude=/quotes.json --exclude=/history.json --exclude=/news.json portfolio-tracker-public/ ./
+          rsync -a --exclude=/.github --exclude=/quotes.json --exclude=/history.json --exclude=/news.json portfolio-tracker-public/ ./
           rm -rf portfolio-tracker-public
-          rm -f .github/workflows/fix-icon-entry-move.yml
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add -A
