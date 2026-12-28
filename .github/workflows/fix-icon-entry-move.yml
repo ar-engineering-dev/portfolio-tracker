@@ -1,0 +1,25 @@
+name: fix-icon-entry-move
+on:
+  push:
+    branches: [fix/icon-entry]
+    paths: [.github/workflows/fix-icon-entry-move.yml]
+permissions:
+  contents: write
+jobs:
+  move:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: fix/icon-entry
+      - name: Move package contents to repo root
+        run: |
+          rsync -a --exclude=/quotes.json --exclude=/history.json --exclude=/news.json portfolio-tracker-public/ ./
+          rm -rf portfolio-tracker-public
+          rm -f .github/workflows/fix-icon-entry-move.yml
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git diff --cached --stat
+          git commit -m "fix: entry icon"
+          git push origin HEAD:fix/icon-entry
