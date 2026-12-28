@@ -1,0 +1,32 @@
+name: Flatten live-refresh
+on:
+  push:
+    branches: [feat/live-refresh]
+    paths: [.github/workflows/flatten-live-refresh.yml]
+permissions:
+  contents: write
+jobs:
+  flatten:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: feat/live-refresh
+      - name: Flatten
+        run: |
+          set -e
+          cp quotes.json /tmp/quotes.json; cp history.json /tmp/history.json; cp news.json /tmp/news.json
+          if [ -d portfolio-tracker-public/.github/workflows ]; then
+            mkdir -p .pending-workflows
+            for f in portfolio-tracker-public/.github/workflows/*; do [ "$(basename "$f")" = android-widget.yml ] || cp "$f" .pending-workflows/; done
+            rm -rf portfolio-tracker-public/.github/workflows
+          fi
+          cp -R portfolio-tracker-public/. .
+          rm -rf portfolio-tracker-public
+          cp /tmp/quotes.json quotes.json; cp /tmp/history.json history.json; cp /tmp/news.json news.json
+          rm -f APPLY-DELETE.txt icon.svg icon-192.png icon-512.png icon-maskable-192.png icon-maskable-512.png apple-touch-icon.png favicon-32.png .github/workflows/flatten-live-refresh.yml
+          git config user.name github-actions[bot]
+          git config user.email 41898282+github-actions[bot]@users.noreply.github.com
+          git add -A
+          git commit -m "feat: live refresh (flatten)"
+          git push origin HEAD:feat/live-refresh
