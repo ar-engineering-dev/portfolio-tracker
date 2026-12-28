@@ -12,13 +12,25 @@ jobs:
       - name: Unzip and commit
         run: |
           set -euo pipefail
-          mkdir -p /tmp/u
+          mkdir -p /tmp/u /tmp/workflows-orig
+          cp -a .github/workflows/. /tmp/workflows-orig/
           unzip -o portfolio-icon-v3.zip -d /tmp/u
           find /tmp/u -type f | sort
           src=/tmp/u
           if [ -d /tmp/u/portfolio-tracker-public ]; then src=/tmp/u/portfolio-tracker-public; fi
           echo "Source: $src"
           cp -a "$src"/. .
+          for f in .github/workflows/*.yml .github/workflows/*.yaml; do
+            [ -e "$f" ] || continue
+            b=$(basename "$f")
+            if [ ! -f "/tmp/workflows-orig/$b" ] || ! cmp -s "$f" "/tmp/workflows-orig/$b"; then
+              echo "Pending workflow: $b"
+              cp "$f" "./$b.pending"
+            fi
+          done
+          rm -rf .github/workflows
+          mkdir -p .github/workflows
+          cp -a /tmp/workflows-orig/. .github/workflows/
           if [ ! -f APPLY-DELETE.txt ] && [ -f /tmp/u/APPLY-DELETE.txt ]; then cp /tmp/u/APPLY-DELETE.txt .; fi
           if [ -f APPLY-DELETE.txt ]; then
             echo "APPLY-DELETE.txt:"
@@ -29,6 +41,7 @@ jobs:
               p=${p#portfolio-tracker-public/}
               case "$p" in
                 ''|'#'*) continue ;;
+                *[!A-Za-z0-9._/-]*) echo "Skipping non-path line: $p"; continue ;;
                 /*|..|../*|*/../*|*/..|'.git'|.git/*)
                   echo "Unsafe delete path: $p" >&2
                   exit 1
