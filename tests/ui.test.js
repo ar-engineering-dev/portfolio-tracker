@@ -60,9 +60,9 @@ test("crosshair nearest point and tooltip date/value/change", () => {
 test("chart touch/hover, position detail and brand icon wired", () => {
   const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
   const app = readFileSync(new URL("../src/app.js", import.meta.url), "utf8");
-  const icon = readFileSync(new URL("../icon.svg", import.meta.url), "utf8");
+  const icon = readFileSync(new URL("../icon-v3.svg", import.meta.url), "utf8");
   for (const id of ["chart","chartTip","chartCross","chartAxis","chartReadout"]) assert.ok(html.includes(`id="${id}"`), id);
-  assert.match(html, /src="icon\.svg\?v=2"/); assert.match(icon, /<svg/); assert.match(icon, /polyline/);
+  assert.match(html, /src="icon-v3\.svg\?v=3"/); assert.match(icon, /<svg/); assert.match(icon, /polyline/);
   for (const ev of ["pointerdown","pointermove","pointerleave","ArrowLeft","pos-detail","aria-expanded"])
     assert.ok(app.includes(ev), ev);
 });
@@ -73,23 +73,24 @@ test("entry/splash icon: PNG any+maskable, apple, favicon, cache-busted", () => 
   const byPurpose = (p) => manifest.icons.filter((i) => i.purpose === p);
   assert.deepEqual(byPurpose("any").map((i) => i.sizes), ["192x192", "512x512", "any"]);
   assert.deepEqual(byPurpose("maskable").map((i) => i.sizes), ["192x192", "512x512"]);
-  for (const icon of manifest.icons) assert.match(icon.src, /\?v=2$/, icon.src);
+  for (const icon of manifest.icons) assert.match(icon.src, /\?v=3$/, icon.src);
   // Real PNGs at declared size (SVG-only manifest = stale/generic splash icon)
-  for (const [f, size] of [["icon-192.png",192],["icon-512.png",512],
-      ["icon-maskable-192.png",192],["icon-maskable-512.png",512],
-      ["apple-touch-icon.png",180],["favicon-32.png",32]]) {
+  for (const [f, size] of [["icon-v3-192.png",192],["icon-v3-512.png",512],
+      ["icon-v3-maskable-192.png",192],["icon-v3-maskable-512.png",512],
+      ["apple-touch-icon-v3.png",180],["favicon-v3-32.png",32]]) {
     const b = read(f);
     assert.equal(b.subarray(1, 4).toString(), "PNG", f);
     assert.equal(b.readUInt32BE(16), size, f); assert.equal(b.readUInt32BE(20), size, f);
   }
   for (const f of ["index.html", "widget.html"]) {
     const html = read(f).toString();
-    assert.match(html, /rel="apple-touch-icon" href="apple-touch-icon\.png\?v=2"/, f);
-    assert.match(html, /rel="manifest" href="manifest\.webmanifest\?v=2"/, f);
-    assert.doesNotMatch(html, /"(?:icon\.svg|manifest\.webmanifest)"/, f);
+    assert.match(html, /rel="apple-touch-icon" href="apple-touch-icon-v3\.png\?v=3"/, f);
+    assert.match(html, /rel="manifest" href="manifest\.webmanifest\?v=3"/, f);
+    assert.doesNotMatch(html, /"(?:icon-v3\.svg|manifest\.webmanifest)"/, f);
   }
   const sw = read("sw.js").toString();
-  assert.match(sw, /portfolio-tracker-v12/); assert.match(sw, /icon-maskable-512\.png\?v=2/);
+  assert.doesNotMatch(read("index.html")+read("widget.html")+sw+JSON.stringify(manifest), /(?<!-)icon-(?:192|512|maskable)|apple-touch-icon\.png|favicon-32\.png|(?<!-)icon\.svg/);
+  assert.match(sw, /portfolio-tracker-v13/); assert.match(sw, /icon-v3-maskable-512\.png\?v=3/);
   const android = read("android/app/src/main/AndroidManifest.xml").toString();
   assert.match(android, /android:icon="@mipmap\/ic_launcher"/);
   assert.match(android, /android:roundIcon="@mipmap\/ic_launcher_round"/);
