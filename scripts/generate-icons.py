@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Rasterise the brand mark (see icon.svg) to every PNG the platforms need.
+"""Rasterise the brand mark (see icon-v3.svg) to every PNG the platforms need.
 
 Chrome's install/splash icon and apple-touch-icon ignore SVG, so an SVG-only
 manifest keeps showing the previously cached/generic icon on entry.
@@ -76,10 +76,10 @@ def save(img, *parts):
 
 if __name__ == "__main__":
     for size in (192, 512):
-        save(draw(size), f"icon-{size}.png")
-        save(draw(size, maskable=True), f"icon-maskable-{size}.png")
-    save(draw(180), "apple-touch-icon.png")
-    save(draw(32), "favicon-32.png")
+        save(draw(size), f"icon-v3-{size}.png")
+        save(draw(size, maskable=True), f"icon-v3-maskable-{size}.png")
+    save(draw(180), "apple-touch-icon-v3.png")
+    save(draw(32), "favicon-v3-32.png")
     # Android legacy launcher densities (adaptive icon lives in res/)
     for folder, size in [("mdpi", 48), ("hdpi", 72), ("xhdpi", 96),
                          ("xxhdpi", 144), ("xxxhdpi", 192)]:
