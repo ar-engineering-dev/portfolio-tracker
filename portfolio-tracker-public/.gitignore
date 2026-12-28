@@ -1,0 +1,7 @@
+# Personal portfolio data must never be committed to a public repo.
+portfolio.json
+portfolio-datos.json
+*.local.json
+.env
+.env.*
+node_modules/

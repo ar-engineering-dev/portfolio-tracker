@@ -1,0 +1,9 @@
+Delete these superseded icon files from repo root after applying:
+icon.svg
+icon-192.png
+icon-512.png
+icon-maskable-192.png
+icon-maskable-512.png
+apple-touch-icon.png
+favicon-32.png
+APPLY-DELETE.txt

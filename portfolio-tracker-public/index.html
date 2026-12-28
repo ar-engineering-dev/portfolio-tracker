@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Portfolio Tracker</title>
+<link rel="stylesheet" href="styles.css">
+<link rel="manifest" href="manifest.webmanifest?v=3">
+<link rel="icon" href="favicon-v3-32.png?v=3" sizes="32x32" type="image/png">
+<link rel="icon" href="icon-v3.svg?v=3" type="image/svg+xml">
+<link rel="apple-touch-icon" href="apple-touch-icon-v3.png?v=3">
+<meta name="theme-color" content="#0b1020">
+</head>
+<body><div class="wrap">
+<header class="topbar">
+  <div class="brand"><img class="brand-mark" src="icon-v3.svg?v=3" alt="" width="42" height="42">
+    <div><h1>Portfolio</h1><p id="savedBadge" class="saved" hidden>Saved in this browser</p></div>
+  </div>
+  <span class="badge"><span id="netDot" class="dot"></span><span id="netLabel">Online</span></span>
+</header>
+<p id="status" role="status"></p>
+<main id="app" hidden>
+  <section class="hero" aria-label="Portfolio summary">
+    <div class="label">Total value</div>
+    <div id="total" class="total">—</div>
+    <div class="hero-gains">
+      <div class="gain-main"><span class="gain-label">Last session</span><span id="sessionGain" class="big-gain">—</span></div>
+      <div class="gain-side"><span class="gain-label">Today</span><span id="todayGain" class="today-gain">—</span></div>
+    </div>
+    <div class="chart-wrap">
+      <svg id="chart" class="chart" viewBox="0 0 360 150" role="img" tabindex="0"
+        aria-label="Interactive portfolio history chart. Drag or use arrow keys to inspect a date.">
+        <g id="chartGrid"></g><path id="chartArea" class="chart-area" d=""></path>
+        <polyline id="chartIntraday" class="chart-intraday" points="" fill="none"></polyline>
+        <polyline id="chartLine" points="" fill="none" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round"></polyline>
+        <g id="chartCross" hidden><line id="crossLine" y1="10" y2="126"></line><circle id="crossDot" r="5"></circle></g>
+        <g id="chartAxis" class="chart-axis"></g>
+        <rect id="chartHit" x="0" y="0" width="360" height="150" fill="transparent"></rect>
+      </svg>
+      <div id="chartTip" class="chart-tip" hidden></div>
+    </div>
+    <p id="chartReadout" class="chart-readout" aria-live="polite">Drag on the chart to inspect a date.</p>
+    <div id="rangeBar" class="range-bar" role="group" aria-label="History range"></div>
+    <p id="chartNote" class="chart-note"></p>
+    <div class="splitbar" aria-hidden="true"><span id="splitInvested"></span><span id="splitCash"></span></div>
+    <div id="split" class="split"></div>
+  </section>
+  <section id="movers" class="movers" aria-label="Top movers last session"></section>
+  <section aria-label="Positions">
+    <div class="section-head"><h2>Positions</h2><span id="positionsCount" class="muted"></span></div>
+    <div id="positions" class="positions"></div>
+    <p id="missing" class="muted note"></p>
+  </section>
+  <section class="card" aria-label="Allocation">
+    <div class="section-head"><h2>Allocation</h2></div>
+    <div class="alloc"><div id="donut" class="donut" role="img" aria-label="Allocation chart"></div><ul id="legend" class="legend"></ul></div>
+  </section>
+  <section class="card" aria-label="Markets">
+    <div class="section-head"><h2>Markets</h2></div>
+    <div id="markets" class="markets"></div>
+  </section>
+  <details id="newsCard" class="card fold"><summary>News (optional)</summary>
+    <label class="auto-row"><input id="newsToggle" type="checkbox"> Show news for my positions</label>
+    <p class="muted note">Off by default. When on, one same-origin snapshot file is loaded — no trackers, no per-position requests.</p>
+    <div id="newsList"></div>
+    <div id="officialSources"></div>
+  </details>
+  <section id="compareCard" class="card" hidden aria-label="Shared portfolio comparison">
+    <div class="section-head"><h2>Shared portfolio vs mine</h2><button id="compareClear" type="button">Remove</button></div>
+    <p id="compareNote" class="muted note"></p>
+    <div id="compareTable"></div>
+  </section>
+  <details class="card fold"><summary>At a glance (widget)</summary>
+    <p class="muted">Same summary as <a href="widget.html">widget.html</a> — embed or pin it.</p>
+    <div id="widgetMount"></div>
+  </details>
+</main>
+<section id="empty" class="card empty" hidden>
+  <h2>Your portfolio, one glance</h2>
+  <p class="muted">Import your JSON once — it stays in this browser and auto-loads on open. Nothing is uploaded anywhere.</p>
+</section>
+<details id="settings" class="card fold settings"><summary>⚙ Data &amp; settings</summary>
+  <div class="controls">
+    <label class="file-button primary">Import portfolio JSON<input id="fileInput" type="file" accept="application/json,.json" hidden></label>
+    <form id="urlForm"><input id="urlInput" type="url" placeholder="…or paste a JSON URL (Drive direct-download link)" size="42"><button type="submit">Load URL</button></form>
+    <details class="paste-box"><summary>Paste JSON</summary>
+      <textarea id="pasteInput" rows="6" placeholder="Paste your portfolio JSON here, then Load pasted JSON. Or drag &amp; drop the .json file anywhere on this page."></textarea>
+      <button id="pasteButton" type="button">Load pasted JSON</button>
+    </details>
+    <div class="control-row">
+      <button id="sampleButton" type="button">Load fictional sample</button>
+      <button id="exportButton" type="button">Export current JSON</button>
+      <button id="exportCsvButton" type="button">Export positions CSV</button>
+      <button id="shareButton" type="button">Copy anonymized share link</button>
+      <button id="shareExportButton" type="button">Export anonymized JSON</button>
+      <button id="clearButton" type="button" class="danger">Clear saved portfolio</button>
+    </div>
+    <form id="compareForm"><input id="compareInput" type="url" placeholder="Paste a shared anonymized link to compare (local only)" size="42"><button type="submit">Compare</button></form>
+    <label class="auto-row"><input id="autoToggle" type="checkbox" checked> Auto-refresh every
+      <select id="intervalSelect" aria-label="Auto-refresh interval"><option value="5">5s</option><option value="10" selected>10s</option><option value="30">30s</option><option value="60">60s</option></select>
+    </label>
+  </div>
+</details>
+<footer><p>Sample data is fictional. Quotes: <a href="docs/price-sources.md">docs/price-sources.md</a>. Not financial advice.</p></footer>
+</div>
+<button id="refreshButton" class="fab" type="button" title="Refresh quotes now" aria-label="Refresh quotes">⟳</button>
+<script type="module" src="src/app.js"></script>
+</body>
+</html>
