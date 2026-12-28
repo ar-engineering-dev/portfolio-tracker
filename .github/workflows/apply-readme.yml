@@ -1,0 +1,34 @@
+name: Apply README package
+on:
+  push:
+    branches: [docs-readme-recruiter]
+    paths: [.github/workflows/apply-readme.yml]
+permissions:
+  contents: write
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: docs-readme-recruiter
+      - name: Unzip and apply
+        run: |
+          set -euo pipefail
+          ZIP="portfolio-readme-recruiter.zip"
+          TMP="$(mktemp -d)"
+          unzip -o "$ZIP" -d "$TMP"
+          find "$TMP" -name '__MACOSX' -type d -prune -exec rm -rf {} +
+          entries=("$TMP"/*)
+          SRC="$TMP"
+          if [ "${#entries[@]}" -eq 1 ] && [ -d "${entries[0]}" ]; then SRC="${entries[0]}"; fi
+          echo "Package contents:"
+          find "$SRC" -type f | sort
+          cp -a "$SRC"/. .
+          rm -f "$ZIP" .github/workflows/apply-readme.yml
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git status --short
+          git commit -m "docs: publish recruiter README"
+          git push origin HEAD:docs-readme-recruiter
