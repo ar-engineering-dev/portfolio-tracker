@@ -1,0 +1,64 @@
+name: Temporary unzip
+on:
+  push:
+    branches: [feat/charts-irr]
+    paths: [portfolio-charts-irr.zip]
+permissions:
+  contents: write
+jobs:
+  unzip:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: feat/charts-irr
+      - name: Unzip and commit
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/u /tmp/workflows-orig
+          cp -a .github/workflows/. /tmp/workflows-orig/
+          unzip -o portfolio-charts-irr.zip -d /tmp/u
+          find /tmp/u -type f | sort
+          src=/tmp/u
+          mapfile -t dirs < <(find /tmp/u -mindepth 1 -maxdepth 1 -type d)
+          if [ "${#dirs[@]}" -eq 1 ]; then
+            others=$(find /tmp/u -mindepth 1 -maxdepth 1 ! -name "$(basename "${dirs[0]}")" ! -name APPLY-DELETE.txt | wc -l)
+            if [ "$others" -eq 0 ]; then src="${dirs[0]}"; fi
+          fi
+          echo "Source: $src"
+          rm -rf "$src/.git"
+          cp -a "$src"/. .
+          if [ -f /tmp/u/APPLY-DELETE.txt ] && [ "$src" != /tmp/u ]; then cp /tmp/u/APPLY-DELETE.txt ./APPLY-DELETE.txt; fi
+          mkdir -p .pending-workflows
+          for f in .github/workflows/*.yml .github/workflows/*.yaml; do
+            [ -e "$f" ] || continue
+            b=$(basename "$f")
+            if [ ! -e "/tmp/workflows-orig/$b" ]; then
+              mv "$f" ".pending-workflows/$b.pending"
+            elif ! cmp -s "$f" "/tmp/workflows-orig/$b"; then
+              cp "$f" ".pending-workflows/$b.pending"
+              cp "/tmp/workflows-orig/$b" "$f"
+            fi
+          done
+          if [ -f APPLY-DELETE.txt ]; then
+            prefix=$(basename "$src")
+            while IFS= read -r p || [ -n "$p" ]; do
+              p=$(printf '%s' "$p" | tr -d '\r')
+              case "$p" in ''|'#'*) continue;; esac
+              case "$p" in "$prefix"/*) p="${p#$prefix/}";; esac
+              case "$p" in
+                .github/workflows/*) echo "$p" >> .pending-workflows/DELETE.txt ;;
+                *) rm -rf -- "$p" ;;
+              esac
+            done < APPLY-DELETE.txt
+            rm -f APPLY-DELETE.txt
+          fi
+          rm -f portfolio-charts-irr.zip .github/workflows/unzip-charts-irr.yml
+          rmdir .pending-workflows 2>/dev/null || true
+          git config user.name github-actions[bot]
+          git config user.email 41898282+github-actions[bot]@users.noreply.github.com
+          git add -A
+          git status --short
+          if git diff --cached --quiet; then echo "No changes"; exit 1; fi
+          git commit -m "feat: charts and IRR"
+          git push origin HEAD:feat/charts-irr
