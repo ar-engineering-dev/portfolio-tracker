@@ -1,7 +1,7 @@
 name: unzip-icon-v3
 on:
   push:
-    paths: ['portfolio-icon-v3.zip']
+    paths: ['portfolio-icon-v3.zip', '.github/workflows/unzip-icon-v3.yml']
 permissions:
   contents: write
 jobs:
@@ -15,13 +15,18 @@ jobs:
           mkdir -p /tmp/u
           unzip -o portfolio-icon-v3.zip -d /tmp/u
           find /tmp/u -type f | sort
-          cp -a /tmp/u/. .
+          src=/tmp/u
+          if [ -d /tmp/u/portfolio-tracker-public ]; then src=/tmp/u/portfolio-tracker-public; fi
+          echo "Source: $src"
+          cp -a "$src"/. .
+          if [ ! -f APPLY-DELETE.txt ] && [ -f /tmp/u/APPLY-DELETE.txt ]; then cp /tmp/u/APPLY-DELETE.txt .; fi
           if [ -f APPLY-DELETE.txt ]; then
             echo "APPLY-DELETE.txt:"
             cat APPLY-DELETE.txt
             while IFS= read -r p || [ -n "$p" ]; do
               p=$(printf '%s' "$p" | tr -d '\r' | sed 's/^[[:space:]]*//;s/[[:space:]]*$//')
               p=${p#./}
+              p=${p#portfolio-tracker-public/}
               case "$p" in
                 ''|'#'*) continue ;;
                 /*|..|../*|*/../*|*/..|'.git'|.git/*)
@@ -37,6 +42,7 @@ jobs:
             echo "No APPLY-DELETE.txt found" >&2
             exit 1
           fi
+          rm -rf portfolio-tracker-public
           rm -f portfolio-icon-v3.zip .github/workflows/unzip-icon-v3.yml
           git config user.name github-actions
           git config user.email actions@github.com
