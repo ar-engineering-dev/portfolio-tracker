@@ -62,7 +62,38 @@ test("chart touch/hover, position detail and brand icon wired", () => {
   const app = readFileSync(new URL("../src/app.js", import.meta.url), "utf8");
   const icon = readFileSync(new URL("../icon.svg", import.meta.url), "utf8");
   for (const id of ["chart","chartTip","chartCross","chartAxis","chartReadout"]) assert.ok(html.includes(`id="${id}"`), id);
-  assert.match(html, /src="icon\.svg"/); assert.match(icon, /<svg/); assert.match(icon, /polyline/);
+  assert.match(html, /src="icon\.svg\?v=2"/); assert.match(icon, /<svg/); assert.match(icon, /polyline/);
   for (const ev of ["pointerdown","pointermove","pointerleave","ArrowLeft","pos-detail","aria-expanded"])
     assert.ok(app.includes(ev), ev);
+});
+
+test("entry/splash icon: PNG any+maskable, apple, favicon, cache-busted", () => {
+  const read = (f) => readFileSync(new URL("../" + f, import.meta.url));
+  const manifest = JSON.parse(read("manifest.webmanifest"));
+  const byPurpose = (p) => manifest.icons.filter((i) => i.purpose === p);
+  assert.deepEqual(byPurpose("any").map((i) => i.sizes), ["192x192", "512x512", "any"]);
+  assert.deepEqual(byPurpose("maskable").map((i) => i.sizes), ["192x192", "512x512"]);
+  for (const icon of manifest.icons) assert.match(icon.src, /\?v=2$/, icon.src);
+  // Real PNGs at declared size (SVG-only manifest = stale/generic splash icon)
+  for (const [f, size] of [["icon-192.png",192],["icon-512.png",512],
+      ["icon-maskable-192.png",192],["icon-maskable-512.png",512],
+      ["apple-touch-icon.png",180],["favicon-32.png",32]]) {
+    const b = read(f);
+    assert.equal(b.subarray(1, 4).toString(), "PNG", f);
+    assert.equal(b.readUInt32BE(16), size, f); assert.equal(b.readUInt32BE(20), size, f);
+  }
+  for (const f of ["index.html", "widget.html"]) {
+    const html = read(f).toString();
+    assert.match(html, /rel="apple-touch-icon" href="apple-touch-icon\.png\?v=2"/, f);
+    assert.match(html, /rel="manifest" href="manifest\.webmanifest\?v=2"/, f);
+    assert.doesNotMatch(html, /"(?:icon\.svg|manifest\.webmanifest)"/, f);
+  }
+  const sw = read("sw.js").toString();
+  assert.match(sw, /portfolio-tracker-v12/); assert.match(sw, /icon-maskable-512\.png\?v=2/);
+  const android = read("android/app/src/main/AndroidManifest.xml").toString();
+  assert.match(android, /android:icon="@mipmap\/ic_launcher"/);
+  assert.match(android, /android:roundIcon="@mipmap\/ic_launcher_round"/);
+  for (const f of ["android/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml",
+      "android/app/src/main/res/mipmap-xxxhdpi/ic_launcher.png",
+      "android/app/src/main/res/mipmap-xxxhdpi/ic_launcher_round.png"]) read(f);
 });

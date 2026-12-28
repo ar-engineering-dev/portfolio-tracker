@@ -2,9 +2,9 @@
 // Prices are never cached here; last quotes live in localStorage snapshot.
 // Bump CACHE on every shell change: cache-first code served a stale app.js
 // that validated raw imports (venue/quantity required) after deploy.
-const CACHE = "portfolio-tracker-v11";
-const SHELL = ["./","./index.html","./widget.html","./styles.css","./icon.svg",
-  "./manifest.webmanifest","./src/app.js","./src/core.js","./src/calendars.js",
+const CACHE = "portfolio-tracker-v12";
+const SHELL = ["./","./index.html","./widget.html","./styles.css","./icon.svg?v=2",
+  "./manifest.webmanifest?v=2","./icon-192.png?v=2","./icon-512.png?v=2","./icon-maskable-192.png?v=2","./icon-maskable-512.png?v=2","./apple-touch-icon.png?v=2","./favicon-32.png?v=2","./src/app.js","./src/core.js","./src/calendars.js",
   "./src/ui.js","./src/history.js","./src/news.js","./src/share.js","./src/quotes.js","./src/storage.js","./src/widget.js","./src/import.js",
   "./data/exchange-calendars.json","./data/sample-portfolio.json","./data/sample-quotes.json"];
 self.addEventListener("install", (e) => e.waitUntil(
