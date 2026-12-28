@@ -92,7 +92,7 @@ export async function fetchFxToBase(currency, baseCurrency, fetchImpl = fetch) {
 
 /** Same-origin snapshot written by the scheduled workflow. */
 export async function fetchSnapshot(fetchImpl = fetch) {
-  const res = await fetchImpl("quotes.json", { cache: "no-store" });
+  const res = await fetchImpl(`quotes.json?t=${Date.now()}`, { cache: "no-store" });
   if (!res.ok) throw new Error(`quotes.json ${res.status}`);
   const data = await res.json();
   if (!data?.quotes) throw new Error("quotes.json malformed");
@@ -106,7 +106,7 @@ export function snapshotFx(snapshot, currency, baseCurrency) {
   return inverse > 0 ? inverse : null;
 }
 
-export async function fetchQuotes(portfolio, fetchImpl = fetch) {
+export async function fetchQuotes(portfolio, fetchImpl = fetch, { liveSymbols = new Set() } = {}) {
   const snapshot = await fetchSnapshot(fetchImpl).catch(() => null);
   const fxCache = new Map();
   const fxFor = async (p) => {
@@ -125,7 +125,9 @@ export async function fetchQuotes(portfolio, fetchImpl = fetch) {
     (portfolio.positions || []).map(async (p) => {
       try {
         const snap = snapshot?.quotes?.[yahooSymbol(p)];
-        const q = snap?.price > 0 ? snap : await fetchPositionQuote(p, fetchImpl);
+        let q;
+        if (liveSymbols.has(p.symbol)) { try { q = await fetchPositionQuote(p, fetchImpl); } catch { q = snap; } }
+        if (!q?.price) q = snap?.price > 0 ? snap : await fetchPositionQuote(p, fetchImpl);
         quotes[p.symbol] = {
           ...q,
           venue: p.venue,
@@ -140,5 +142,5 @@ export async function fetchQuotes(portfolio, fetchImpl = fetch) {
       }
     }),
   );
-  return { quotes, failures };
+  return { quotes, failures, snapshotAt: snapshot?.generatedAt || null };
 }

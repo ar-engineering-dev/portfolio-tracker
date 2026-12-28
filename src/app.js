@@ -10,6 +10,7 @@ import { PALETTE, sortByValue, shareOf, trendClass, marketSummary, pushHistory, 
 import { RANGES, portfolioSeries, filterRange, seriesChange } from "./history.js";
 import { OFFICIAL_SOURCES, officialLink, newsForPositions, fetchNews } from "./news.js";
 import { anonymizedShare, shareLink, parseShareHash, compareShares } from "./share.js";
+import { autoSettings, saveAutoSettings, refreshDelayMs, activeSymbols, intradayPoints, positionsCsv } from "./live.js";
 
 const $ = (id) => document.getElementById(id);
 const signClass = (n) => (n > 0 ? "positive" : n < 0 ? "negative" : "");
@@ -19,7 +20,7 @@ let portfolio = savedPortfolio;
 let viewingSample = false;
 let sampleQuotes = null;
 let calendars = null;
-let timer = null;
+let timer = null, refreshing = false, activeCount = 0, prevTotal = null;
 let lastResult = null;
 let historyData = null, historyRange = localStorage.getItem("portfolio-tracker-range") || "1M";
 const expandedPositions = new Set();
@@ -52,6 +53,8 @@ async function render(quotes) {
   const currency = portfolio.baseCurrency;
   $("app").hidden = false; $("empty").hidden = true;
   $("total").textContent = formatMoney(result.total, currency) + (result.estimated ? " *" : "");
+  if (prevTotal != null && result.total !== prevTotal) { $("total").classList.add("flash"); setTimeout(() => $("total").classList.remove("flash"), 600); }
+  prevTotal = result.total;
   $("split").innerHTML = `<span>Invested <b>${formatMoney(result.invested, currency)}</b></span><span>Cash <b>${formatMoney(result.cash, currency)}</b></span>`;
   $("splitInvested").style.width = `${shareOf(result.invested, result.total) * 100}%`;
   $("splitCash").style.width = `${shareOf(result.cash, result.total) * 100}%`;
@@ -130,6 +133,7 @@ function renderChart(result, local = loadHistory()) {
   const line = $("chartLine");
   line.setAttribute("points", coords.map((c) => `${c.x.toFixed(1)},${c.y.toFixed(1)}`).join(" "));
   line.setAttribute("class", trendClass(chartPoints.map((x) => x.total)));
+  $("chartIntraday").setAttribute("points", intradayPoints(loadHistory(), chartGeom).map((c) => `${c.x.toFixed(1)},${c.y.toFixed(1)}`).join(" "));
   $("chartArea").setAttribute("d", coords.length
     ? `M${coords[0].x},${height - pad.b} ` + coords.map((c) => `L${c.x.toFixed(1)},${c.y.toFixed(1)}`).join(" ") + ` L${coords.at(-1).x},${height - pad.b} Z` : "");
   $("chartGrid").innerHTML = ticks.map((t) =>
@@ -278,7 +282,11 @@ function setOnlineUI() {
   $("status").classList.toggle("offline", !online);
 }
 async function refresh() {
-  if (!portfolio) return;
+  if (!portfolio || refreshing) return;
+  refreshing = true;
+  try { await refreshInner(); } finally { refreshing = false; scheduleAutoRefresh(); }
+}
+async function refreshInner() {
   if (viewingSample && sampleQuotes) { await render(sampleQuotes); return; }
   setOnlineUI();
   if (!navigator.onLine) {
@@ -288,7 +296,10 @@ async function refresh() {
     return;
   }
   setStatus("Refreshing quotes…");
-  const { quotes, failures } = await fetchQuotes(portfolio);
+  const calendar = await loadCalendars();
+  const live = activeSymbols(portfolio.positions, (v) => marketStatus(calendar, v));
+  activeCount = live.size;
+  const { quotes, failures, snapshotAt } = await fetchQuotes(portfolio, fetch, { liveSymbols: live });
   // Positions whose provider failed keep their last snapshot quote (stale,
   // timestamped) instead of blanking the total.
   const snap = loadSnapshot();
@@ -297,9 +308,8 @@ async function refresh() {
     .filter(([symbol]) => portfolio.positions.some((p) => p.symbol === symbol)));
   if (Object.keys(quotes).length) saveSnapshot(usable);
   await render(usable);
-  setStatus(failures.length
-    ? `Updated ${new Date().toLocaleTimeString()}. No quote for ${failures.length} position(s).`
-    : `Updated ${new Date().toLocaleTimeString()}.`);
+  $("netDot").classList.toggle("live", activeCount > 0);
+  setStatus(`${activeCount ? `Live · ${activeCount} position(s) in open markets` : "Markets closed"} · updated ${new Date().toLocaleTimeString()}${snapshotAt ? ` · snapshot ${new Date(snapshotAt).toLocaleTimeString()}` : ""}${failures.length ? ` · no quote for ${failures.length}` : ""}.`);
 }
 window.addEventListener("online", refresh);
 window.addEventListener("offline", refresh);
@@ -392,6 +402,13 @@ $("exportButton").addEventListener("click", () => {
   URL.revokeObjectURL(link.href);
 });
 
+$("exportCsvButton").addEventListener("click", () => {
+  if (!lastResult) { setStatus("Load a portfolio first."); return; }
+  const blob = new Blob([positionsCsv(lastResult.rows)], { type: "text/csv" });
+  const link = document.createElement("a");
+  link.href = URL.createObjectURL(blob); link.download = "portfolio-positions.csv"; link.click();
+  URL.revokeObjectURL(link.href);
+});
 $("refreshButton").addEventListener("click", refresh);
 $("clearButton").addEventListener("click", () => {
   clearPortfolio(); portfolio = null; savedPortfolio = null; viewingSample = false; syncSavedUI();
@@ -399,14 +416,21 @@ $("clearButton").addEventListener("click", () => {
   setStatus("Saved portfolio cleared from this browser. Import JSON to load it again.");
 });
 
-function restartAutoRefresh() {
-  clearInterval(timer);
-  if ($("autoToggle").checked) {
-    timer = setInterval(refresh, Number($("intervalSelect").value) * 1000);
-  }
+function scheduleAutoRefresh() {
+  clearTimeout(timer);
+  if (!$("autoToggle").checked || document.hidden) return;
+  timer = setTimeout(refresh, refreshDelayMs(activeCount, Number($("intervalSelect").value)));
 }
+function restartAutoRefresh() {
+  saveAutoSettings(localStorage, { enabled: $("autoToggle").checked, seconds: Number($("intervalSelect").value) });
+  scheduleAutoRefresh();
+}
+const autoInit = autoSettings(localStorage);
+$("autoToggle").checked = autoInit.enabled;
+$("intervalSelect").value = String(autoInit.seconds);
 $("autoToggle").addEventListener("change", restartAutoRefresh);
 $("intervalSelect").addEventListener("change", restartAutoRefresh);
+document.addEventListener("visibilitychange", () => { if (!document.hidden) refresh(); else clearTimeout(timer); });
 
 setOnlineUI(); syncSavedUI();
 loadHistoryData();

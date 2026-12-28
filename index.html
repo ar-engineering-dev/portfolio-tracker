@@ -31,7 +31,8 @@
       <svg id="chart" class="chart" viewBox="0 0 360 150" role="img" tabindex="0"
         aria-label="Interactive portfolio history chart. Drag or use arrow keys to inspect a date.">
         <g id="chartGrid"></g><path id="chartArea" class="chart-area" d=""></path>
-        <polyline id="chartLine" points="" fill="none" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"></polyline>
+        <polyline id="chartIntraday" class="chart-intraday" points="" fill="none"></polyline>
+        <polyline id="chartLine" points="" fill="none" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round"></polyline>
         <g id="chartCross" hidden><line id="crossLine" y1="10" y2="126"></line><circle id="crossDot" r="5"></circle></g>
         <g id="chartAxis" class="chart-axis"></g>
         <rect id="chartHit" x="0" y="0" width="360" height="150" fill="transparent"></rect>
@@ -89,12 +90,13 @@
     <div class="control-row">
       <button id="sampleButton" type="button">Load fictional sample</button>
       <button id="exportButton" type="button">Export current JSON</button>
+      <button id="exportCsvButton" type="button">Export positions CSV</button>
       <button id="shareButton" type="button">Copy anonymized share link</button>
       <button id="shareExportButton" type="button">Export anonymized JSON</button>
       <button id="clearButton" type="button" class="danger">Clear saved portfolio</button>
     </div>
     <form id="compareForm"><input id="compareInput" type="url" placeholder="Paste a shared anonymized link to compare (local only)" size="42"><button type="submit">Compare</button></form>
-    <label class="auto-row"><input id="autoToggle" type="checkbox"> Auto-refresh every
+    <label class="auto-row"><input id="autoToggle" type="checkbox" checked> Auto-refresh every
       <select id="intervalSelect" aria-label="Auto-refresh interval"><option value="5">5s</option><option value="10" selected>10s</option><option value="30">30s</option><option value="60">60s</option></select>
     </label>
   </div>
