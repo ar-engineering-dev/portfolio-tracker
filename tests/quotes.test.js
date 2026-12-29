@@ -65,3 +65,35 @@ test("symbol missing from snapshot falls back to live proxy", async () => {
     { baseCurrency: "EUR", positions: [{ symbol: "NVDA", currency: "USD", venue: "NASDAQ" }] }, fetchImpl);
   assert.deepEqual(failures, []); assert.equal(quotes.NVDA.price, 100);
 });
+
+import { snapshotStaleness } from "../src/quotes.js";
+import { readFileSync } from "node:fs";
+
+test("snapshot staleness: weekday old = stale, weekend/fresh = not", () => {
+  const tue = new Date("2026-12-29T16:00:00Z");
+  assert.equal(snapshotStaleness("2026-12-27T00:00:00Z", tue).stale, true);
+  assert.equal(snapshotStaleness("2026-12-29T15:50:00Z", tue).stale, false);
+  assert.equal(snapshotStaleness("2026-12-25T00:00:00Z", new Date("2026-12-27T12:00:00Z")).stale, false); // Sunday
+  assert.equal(snapshotStaleness(null, tue).stale, true);
+});
+
+test("stale snapshot bypassed for all positions, live price wins", async () => {
+  const snap = { generatedAt: "2026-12-27T00:00:00Z", quotes: {
+    NVDA: { price: 1, previousClose: 1 }, "EURUSD=X": { price: 1.1 } } };
+  const f = async (u) => new Response(String(u).includes("quotes.json") ? JSON.stringify(snap) : yahoo(150, 149));
+  const r = await fetchQuotes(
+    { baseCurrency: "EUR", positions: [{ symbol: "NVDA", currency: "USD", venue: "NASDAQ" }] },
+    f, { now: new Date("2026-12-29T16:00:00Z") }); // no liveSymbols: staleness alone triggers
+  assert.equal(r.snapshotStale, true);
+  assert.equal(r.quotes.NVDA.price, 150);
+});
+
+test("stale banner in HTML and snapshot workflows dispatch Pages", () => {
+  const read = (p) => readFileSync(new URL("../" + p, import.meta.url), "utf8");
+  assert.match(read("index.html"), /id="staleBanner"[^>]*role="alert"/);
+  assert.match(read("src/app.js"), /staleBanner/);
+  for (const wf of [".github/workflows/quotes.yml", ".github/workflows/history-news.yml"]) {
+    assert.match(read(wf), /actions: write/, wf);
+    assert.match(read(wf), /gh workflow run pages\.yml --ref main/, wf);
+  }
+});
