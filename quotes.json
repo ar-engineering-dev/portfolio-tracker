@@ -1,73 +1,137 @@
 {
- "generatedAt": "2026-12-29T08:25:26.500Z",
+ "generatedAt": "2026-12-29T16:36:09.167Z",
  "quotes": {
-  "VWCE.DE": {
-   "price": 172.34,
-   "previousClose": 170.36000061035156,
-   "dayStartPrice": null,
-   "currency": "EUR",
-   "quotedAt": "2026-12-29T08:10:16.000Z",
-   "source": "yahoo-snapshot"
-  },
   "SEC0.DE": {
-   "price": 14.842,
-   "previousClose": 14.531999588012695,
+   "price": 14.63,
+   "previousClose": 14.508000373840332,
    "dayStartPrice": null,
    "currency": "EUR",
-   "quotedAt": "2026-12-29T08:10:07.000Z",
+   "quotedAt": "2026-12-29T16:20:47.000Z",
    "source": "yahoo-snapshot"
   },
-  "LYMS.DE": {
-   "price": 106.82,
-   "previousClose": 105.62000274658203,
+  "EUNL.DE": {
+   "price": 132.54,
+   "previousClose": 132.3249969482422,
    "dayStartPrice": null,
    "currency": "EUR",
-   "quotedAt": "2026-12-29T08:08:28.000Z",
-   "source": "yahoo-snapshot"
-  },
-  "IS3N.DE": {
-   "price": 44.716,
-   "previousClose": 44.17900085449219,
-   "dayStartPrice": null,
-   "currency": "EUR",
-   "quotedAt": "2026-12-29T08:10:23.000Z",
+   "quotedAt": "2026-12-29T16:19:24.000Z",
    "source": "yahoo-snapshot"
   },
   "IUSN.DE": {
-   "price": 9.374,
-   "previousClose": 9.293000221252441,
+   "price": 9.365,
+   "previousClose": 9.354999542236328,
    "dayStartPrice": null,
    "currency": "EUR",
-   "quotedAt": "2026-12-29T08:09:52.000Z",
+   "quotedAt": "2026-12-29T16:18:28.000Z",
    "source": "yahoo-snapshot"
   },
-  "NVDA": {
-   "price": 141.85,
-   "previousClose": 141.8300018310547,
+  "EURGBP=X": {
+   "price": 0.835,
+   "previousClose": 0.8366699814796448,
    "dayStartPrice": null,
-   "currency": "USD",
-   "quotedAt": "2026-12-28T21:00:00.000Z",
+   "currency": "GBP",
+   "quotedAt": "2026-12-29T16:36:07.000Z",
    "source": "yahoo-snapshot"
   },
   "SPCX": {
-   "price": 154.47,
-   "previousClose": 155.14999389648438,
+   "price": 158.01,
+   "previousClose": 154.47000122070312,
    "dayStartPrice": null,
    "currency": "USD",
-   "quotedAt": "2026-12-28T21:00:00.000Z",
+   "quotedAt": "2026-12-29T16:36:08.000Z",
+   "source": "yahoo-snapshot"
+  },
+  "EURUSD=X": {
+   "price": 1.0645,
+   "previousClose": 1.0698391199111938,
+   "dayStartPrice": null,
+   "currency": "USD",
+   "quotedAt": "2026-12-29T16:35:44.000Z",
+   "source": "yahoo-snapshot"
+  },
+  "SXR8.DE": {
+   "price": 750.84,
+   "previousClose": 749.6400146484375,
+   "dayStartPrice": null,
+   "currency": "EUR",
+   "quotedAt": "2026-12-29T16:16:26.000Z",
+   "source": "yahoo-snapshot"
+  },
+  "LYMS.DE": {
+   "price": 106.58,
+   "previousClose": 106.0999984741211,
+   "dayStartPrice": null,
+   "currency": "EUR",
+   "quotedAt": "2026-12-29T16:10:23.000Z",
+   "source": "yahoo-snapshot"
+  },
+  "XDWD.DE": {
+   "price": 145.1,
+   "previousClose": 144.80499267578125,
+   "dayStartPrice": null,
+   "currency": "EUR",
+   "quotedAt": "2026-12-29T16:17:08.000Z",
+   "source": "yahoo-snapshot"
+  },
+  "IS3N.DE": {
+   "price": 44.588,
+   "previousClose": 44.17900085449219,
+   "dayStartPrice": null,
+   "currency": "EUR",
+   "quotedAt": "2026-12-29T16:20:34.000Z",
+   "source": "yahoo-snapshot"
+  },
+  "QQQ": {
+   "price": 677.18,
+   "previousClose": 678.6699829101562,
+   "dayStartPrice": null,
+   "currency": "USD",
+   "quotedAt": "2026-12-29T16:36:06.000Z",
+   "source": "yahoo-snapshot"
+  },
+  "MSFT": {
+   "price": 461.94,
+   "previousClose": 463.7300109863281,
+   "dayStartPrice": null,
+   "currency": "USD",
+   "quotedAt": "2026-12-29T16:36:04.000Z",
    "source": "yahoo-snapshot"
   },
   "6701.T": {
    "price": 6018,
-   "previousClose": 5890,
+   "previousClose": 5951,
    "dayStartPrice": null,
    "currency": "JPY",
    "quotedAt": "2026-12-29T06:30:00.000Z",
    "source": "yahoo-snapshot"
   },
-  "4204.T": {
-   "price": 2725,
-   "previousClose": 2702.5,
+  "EURJPY=X": {
+   "price": 173.126,
+   "previousClose": 173.218994140625,
+   "dayStartPrice": null,
+   "currency": "JPY",
+   "quotedAt": "2026-12-29T16:36:08.000Z",
+   "source": "yahoo-snapshot"
+  },
+  "EURCHF=X": {
+   "price": 0.923,
+   "previousClose": 0.922730028629303,
+   "dayStartPrice": null,
+   "currency": "CHF",
+   "quotedAt": "2026-12-29T16:36:08.000Z",
+   "source": "yahoo-snapshot"
+  },
+  "VOO": {
+   "price": 677.07,
+   "previousClose": 679.219970703125,
+   "dayStartPrice": null,
+   "currency": "USD",
+   "quotedAt": "2026-12-29T16:36:05.000Z",
+   "source": "yahoo-snapshot"
+  },
+  "7203.T": {
+   "price": 3554,
+   "previousClose": 3540,
    "dayStartPrice": null,
    "currency": "JPY",
    "quotedAt": "2026-12-29T06:30:00.000Z",
@@ -75,71 +139,55 @@
   },
   "5016.T": {
    "price": 1994,
-   "previousClose": 1908,
+   "previousClose": 1878.5,
+   "dayStartPrice": null,
+   "currency": "JPY",
+   "quotedAt": "2026-12-29T06:30:00.000Z",
+   "source": "yahoo-snapshot"
+  },
+  "NVDA": {
+   "price": 140.99,
+   "previousClose": 141.85000610351562,
+   "dayStartPrice": null,
+   "currency": "USD",
+   "quotedAt": "2026-12-29T16:36:08.000Z",
+   "source": "yahoo-snapshot"
+  },
+  "4204.T": {
+   "price": 2725,
+   "previousClose": 2722,
    "dayStartPrice": null,
    "currency": "JPY",
    "quotedAt": "2026-12-29T06:30:00.000Z",
    "source": "yahoo-snapshot"
   },
   "SPY": {
-   "price": 738.58,
-   "previousClose": 740.22998046875,
+   "price": 736.34,
+   "previousClose": 738.5800170898438,
    "dayStartPrice": null,
    "currency": "USD",
-   "quotedAt": "2026-12-28T21:00:00.000Z",
+   "quotedAt": "2026-12-29T16:36:07.000Z",
    "source": "yahoo-snapshot"
   },
-  "QQQ": {
-   "price": 678.67,
-   "previousClose": 680.8400268554688,
+  "AAPL": {
+   "price": 343.6,
+   "previousClose": 343.760009765625,
    "dayStartPrice": null,
    "currency": "USD",
-   "quotedAt": "2026-12-28T21:00:00.000Z",
+   "quotedAt": "2026-12-29T16:36:07.000Z",
    "source": "yahoo-snapshot"
   },
-  "VOO": {
-   "price": 679.22,
-   "previousClose": 680.6799926757812,
-   "dayStartPrice": null,
-   "currency": "USD",
-   "quotedAt": "2026-12-28T21:00:00.000Z",
-   "source": "yahoo-snapshot"
-  },
-  "EUNL.DE": {
-   "price": 132.745,
-   "previousClose": 131.24000549316406,
+  "VWCE.DE": {
+   "price": 172.08,
+   "previousClose": 171.6199951171875,
    "dayStartPrice": null,
    "currency": "EUR",
-   "quotedAt": "2026-12-29T08:10:19.000Z",
-   "source": "yahoo-snapshot"
-  },
-  "SXR8.DE": {
-   "price": 752.12,
-   "previousClose": 742.7000122070312,
-   "dayStartPrice": null,
-   "currency": "EUR",
-   "quotedAt": "2026-12-29T08:10:16.000Z",
-   "source": "yahoo-snapshot"
-  },
-  "XDWD.DE": {
-   "price": 145.32,
-   "previousClose": 143.60000610351562,
-   "dayStartPrice": null,
-   "currency": "EUR",
-   "quotedAt": "2026-12-29T08:09:13.000Z",
-   "source": "yahoo-snapshot"
-  },
-  "7203.T": {
-   "price": 3554,
-   "previousClose": 3551,
-   "dayStartPrice": null,
-   "currency": "JPY",
-   "quotedAt": "2026-12-29T06:30:00.000Z",
+   "quotedAt": "2026-12-29T16:20:43.000Z",
    "source": "yahoo-snapshot"
   },
   "6758.T": {
    "price": 4261,
-   "previousClose": 4233,
+   "previousClose": 4261,
    "dayStartPrice": null,
    "currency": "JPY",
    "quotedAt": "2026-12-29T06:30:00.000Z",
@@ -147,58 +195,10 @@
   },
   "9984.T": {
    "price": 4377,
-   "previousClose": 4335,
+   "previousClose": 4439,
    "dayStartPrice": null,
    "currency": "JPY",
    "quotedAt": "2026-12-29T06:30:00.000Z",
-   "source": "yahoo-snapshot"
-  },
-  "AAPL": {
-   "price": 343.76,
-   "previousClose": 345.6700134277344,
-   "dayStartPrice": null,
-   "currency": "USD",
-   "quotedAt": "2026-12-28T21:00:01.000Z",
-   "source": "yahoo-snapshot"
-  },
-  "MSFT": {
-   "price": 463.73,
-   "previousClose": 466.6300048828125,
-   "dayStartPrice": null,
-   "currency": "USD",
-   "quotedAt": "2026-12-28T21:00:01.000Z",
-   "source": "yahoo-snapshot"
-  },
-  "EURUSD=X": {
-   "price": 1.0679,
-   "previousClose": 1.0698391199111938,
-   "dayStartPrice": null,
-   "currency": "USD",
-   "quotedAt": "2026-12-29T08:24:43.000Z",
-   "source": "yahoo-snapshot"
-  },
-  "EURJPY=X": {
-   "price": 173.594,
-   "previousClose": 173.218994140625,
-   "dayStartPrice": null,
-   "currency": "JPY",
-   "quotedAt": "2026-12-29T08:25:25.000Z",
-   "source": "yahoo-snapshot"
-  },
-  "EURGBP=X": {
-   "price": 0.8348,
-   "previousClose": 0.8366699814796448,
-   "dayStartPrice": null,
-   "currency": "GBP",
-   "quotedAt": "2026-12-29T08:25:24.000Z",
-   "source": "yahoo-snapshot"
-  },
-  "EURCHF=X": {
-   "price": 0.9229,
-   "previousClose": 0.922730028629303,
-   "dayStartPrice": null,
-   "currency": "CHF",
-   "quotedAt": "2026-12-29T08:25:25.000Z",
    "source": "yahoo-snapshot"
   }
  },
