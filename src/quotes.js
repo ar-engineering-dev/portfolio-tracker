@@ -98,6 +98,17 @@ export async function fetchSnapshot(fetchImpl = fetch) {
   if (!data?.quotes) throw new Error("quotes.json malformed");
   return data;
 }
+export const SNAPSHOT_STALE_MS = 45 * 60 * 1000; // cron is */15 Mon-Fri UTC
+/** Stale = older than 3 missed crons on a weekday (weekend age is expected;
+ * Monday gets 1h grace for the first runs). Missing/bad timestamp = stale. */
+export function snapshotStaleness(generatedAt, now = new Date()) {
+  const at = Date.parse(generatedAt || "");
+  if (!Number.isFinite(at)) return { stale: true, ageMs: null };
+  const ageMs = Math.max(0, now.getTime() - at);
+  const day = now.getUTCDay();
+  const weekday = day >= 1 && day <= 5 && !(day === 1 && now.getUTCHours() < 1);
+  return { stale: weekday && ageMs > SNAPSHOT_STALE_MS, ageMs };
+}
 export function snapshotFx(snapshot, currency, baseCurrency) {
   if (!currency || currency === baseCurrency) return 1;
   const direct = snapshot?.quotes?.[`${baseCurrency}${currency}=X`]?.price;
@@ -106,8 +117,13 @@ export function snapshotFx(snapshot, currency, baseCurrency) {
   return inverse > 0 ? inverse : null;
 }
 
-export async function fetchQuotes(portfolio, fetchImpl = fetch, { liveSymbols = new Set() } = {}) {
+export async function fetchQuotes(portfolio, fetchImpl = fetch, { liveSymbols = new Set(), now = new Date() } = {}) {
   const snapshot = await fetchSnapshot(fetchImpl).catch(() => null);
+  const { stale: snapshotStale, ageMs: snapshotAgeMs } = snapshotStaleness(snapshot?.generatedAt, now);
+  // Stale snapshot (e.g. Pages not redeployed): bypass it for every position
+  // and try live providers first; snapshot remains the fallback per position.
+  const live = snapshotStale
+    ? new Set((portfolio.positions || []).map((p) => p.symbol)) : liveSymbols;
   const fxCache = new Map();
   const fxFor = async (p) => {
     if (p.fxToBase != null) return p.fxToBase;
@@ -126,7 +142,7 @@ export async function fetchQuotes(portfolio, fetchImpl = fetch, { liveSymbols = 
       try {
         const snap = snapshot?.quotes?.[yahooSymbol(p)];
         let q;
-        if (liveSymbols.has(p.symbol)) { try { q = await fetchPositionQuote(p, fetchImpl); } catch { q = snap; } }
+        if (live.has(p.symbol)) { try { q = await fetchPositionQuote(p, fetchImpl); } catch { q = snap; } }
         if (!q?.price) q = snap?.price > 0 ? snap : await fetchPositionQuote(p, fetchImpl);
         quotes[p.symbol] = {
           ...q,
@@ -142,5 +158,5 @@ export async function fetchQuotes(portfolio, fetchImpl = fetch, { liveSymbols = 
       }
     }),
   );
-  return { quotes, failures, snapshotAt: snapshot?.generatedAt || null };
+  return { quotes, failures, snapshotAt: snapshot?.generatedAt || null, snapshotStale, snapshotAgeMs };
 }

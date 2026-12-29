@@ -299,7 +299,7 @@ async function refreshInner() {
   const calendar = await loadCalendars();
   const live = activeSymbols(portfolio.positions, (v) => marketStatus(calendar, v));
   activeCount = live.size;
-  const { quotes, failures, snapshotAt } = await fetchQuotes(portfolio, fetch, { liveSymbols: live });
+  const { quotes, failures, snapshotAt, snapshotStale, snapshotAgeMs } = await fetchQuotes(portfolio, fetch, { liveSymbols: live });
   // Positions whose provider failed keep their last snapshot quote (stale,
   // timestamped) instead of blanking the total.
   const snap = loadSnapshot();
@@ -308,8 +308,17 @@ async function refreshInner() {
     .filter(([symbol]) => portfolio.positions.some((p) => p.symbol === symbol)));
   if (Object.keys(quotes).length) saveSnapshot(usable);
   await render(usable);
-  $("netDot").classList.toggle("live", activeCount > 0);
-  setStatus(`${activeCount ? `Live · ${activeCount} position(s) in open markets` : "Markets closed"} · updated ${new Date().toLocaleTimeString()}${snapshotAt ? ` · snapshot ${new Date(snapshotAt).toLocaleTimeString()}` : ""}${failures.length ? ` · no quote for ${failures.length}` : ""}.`);
+  $("netDot").classList.toggle("live", activeCount > 0 && !snapshotStale);
+  const banner = $("staleBanner");
+  banner.hidden = !snapshotStale;
+  if (snapshotStale) {
+    const age = snapshotAgeMs == null ? "unknown age"
+      : snapshotAgeMs >= 864e5 ? `${Math.floor(snapshotAgeMs / 864e5)}d old`
+      : snapshotAgeMs >= 36e5 ? `${Math.floor(snapshotAgeMs / 36e5)}h old`
+      : `${Math.max(1, Math.floor(snapshotAgeMs / 6e4))}m old`;
+    $("staleText").textContent = `⚠ Quote snapshot is stale (${age}${snapshotAt ? `, generated ${new Date(snapshotAt).toLocaleString()}` : ""}). Live refresh was attempted for every position; prices may be outdated.`;
+  }
+  setStatus(`${activeCount ? `Live · ${activeCount} position(s) in open markets` : "Markets closed"} · updated ${new Date().toLocaleTimeString()}${snapshotAt ? ` · snapshot ${new Date(snapshotAt).toLocaleString()}${snapshotStale ? " (STALE)" : ""}` : " · no snapshot"}${failures.length ? ` · no quote for ${failures.length}` : ""}.`);
 }
 window.addEventListener("online", refresh);
 window.addEventListener("offline", refresh);
@@ -410,6 +419,7 @@ $("exportCsvButton").addEventListener("click", () => {
   URL.revokeObjectURL(link.href);
 });
 $("refreshButton").addEventListener("click", refresh);
+$("staleRefresh").addEventListener("click", refresh);
 $("clearButton").addEventListener("click", () => {
   clearPortfolio(); portfolio = null; savedPortfolio = null; viewingSample = false; syncSavedUI();
   $("app").hidden = true;
