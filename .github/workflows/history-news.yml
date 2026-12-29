@@ -8,7 +8,7 @@ permissions:
   actions: write # dispatch Pages: token pushes do not trigger push workflows
 concurrency:
   group: history-news
-  cancel-in-progress: true
+  cancel-in-progress: false
 jobs:
   snapshot:
     runs-on: ubuntu-latest

@@ -2,13 +2,14 @@ name: Quote snapshot
 on:
   schedule:
     - cron: "*/15 * * * 1-5"
+    - cron: "7,22,37,52 * * * 1-5" # offset retry: GitHub drops/delays schedules
   workflow_dispatch:
 permissions:
   contents: write
   actions: write # dispatch Pages: token pushes do not trigger push workflows
 concurrency:
   group: quote-snapshot
-  cancel-in-progress: true
+  cancel-in-progress: false
 jobs:
   snapshot:
     runs-on: ubuntu-latest

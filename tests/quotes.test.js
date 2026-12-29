@@ -114,3 +114,18 @@ test("stale snapshot paints first and hanging live provider falls back", async (
   assert.equal(out.quotes["VWCE.DE"].price, 172.34);
   assert.equal(out.snapshotStale, true);
 });
+
+import { mergeQuotesNewest } from "../src/quotes.js";
+test("monotonic merge: older quote never replaces newer (no flicker)", () => {
+  const prev = { A: { price: 10, quotedAt: "2026-12-29T15:00:00Z" } };
+  assert.equal(mergeQuotesNewest(prev, { A: { price: 9, quotedAt: "2026-12-29T14:00:00Z" } }).A.price, 10);
+  assert.equal(mergeQuotesNewest(prev, { A: { price: 11, quotedAt: "2026-12-29T16:00:00Z" } }).A.price, 11);
+  assert.equal(mergeQuotesNewest(prev, { A: { price: 9 } }).A.price, 10);
+});
+test("quote workflow has offset retry cron and never cancels mid-commit", () => {
+  const read = (p) => readFileSync(new URL("../" + p, import.meta.url), "utf8");
+  assert.match(read(".github/workflows/quotes.yml"), /7,22,37,52/);
+  for (const wf of ["quotes.yml", "pages.yml", "history-news.yml"])
+    assert.match(read(".github/workflows/" + wf), /cancel-in-progress: false/, wf);
+  assert.match(read("scripts/fetch-quotes.mjs"), /Heartbeat/);
+});
