@@ -1,6 +1,13 @@
 name: CI
-on: [push, pull_request]
+on:
+  push:
+    branches: [main]
+    paths-ignore: ['**.md', 'docs/**']
+  pull_request: {paths-ignore: ['**.md', 'docs/**']}
 permissions: { contents: read }
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
 jobs:
   test:
     runs-on: ubuntu-latest
@@ -8,7 +15,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
-        with: { node-version: 22 }
+        with: { node-version: 22, cache: npm }
       - run: node --test
       - name: No personal data guard
-        run: "! grep -RInE 'EXAMPLE-(WORLD|CHIP|US|JP)' --exclude-dir=.git . | grep -vE 'sample|EXAMPLE-' || true"
+        run: "! grep -RInE 'EXAMPLE-(WORLD|CHIP|US|JP)' --exclude-dir=.git . | grep -vE 'sample|EXAMPLE-'"
