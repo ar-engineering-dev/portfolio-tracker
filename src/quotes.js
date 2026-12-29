@@ -109,6 +109,18 @@ export function snapshotStaleness(generatedAt, now = new Date()) {
   const weekday = day >= 1 && day <= 5 && !(day === 1 && now.getUTCHours() < 1);
   return { stale: weekday && ageMs > SNAPSHOT_STALE_MS, ageMs };
 }
+/** Monotonic merge: a flaky live provider must never make the UI jump
+ * back to an older quote on the next refresh (visible flicker). */
+export function mergeQuotesNewest(previous = {}, next = {}) {
+  const out = { ...previous };
+  for (const [symbol, q] of Object.entries(next || {})) {
+    if (!q?.price) continue;
+    const old = out[symbol];
+    const oldAt = Date.parse(old?.quotedAt || ""), newAt = Date.parse(q.quotedAt || "");
+    if (!old?.price || (Number.isFinite(newAt) && (!Number.isFinite(oldAt) || newAt >= oldAt))) out[symbol] = q;
+  }
+  return out;
+}
 export function snapshotFx(snapshot, currency, baseCurrency) {
   if (!currency || currency === baseCurrency) return 1;
   const direct = snapshot?.quotes?.[`${baseCurrency}${currency}=X`]?.price;

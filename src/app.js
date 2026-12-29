@@ -2,7 +2,7 @@ import {
   computePortfolio, validatePortfolio, marketStatus, freshness,
   formatMoney, formatSigned, escapeHtml, allocation,
 } from "./core.js";
-import { fetchQuotes } from "./quotes.js";
+import { fetchQuotes, mergeQuotesNewest } from "./quotes.js";
 import { savePortfolio, loadPortfolio, clearPortfolio, saveSnapshot, loadSnapshot } from "./storage.js";
 import { mountWidget } from "./widget.js";
 import { parsePortfolioText, normalizePortfolio, portfolioUrlFromSearch } from "./import.js";
@@ -22,6 +22,7 @@ let sampleQuotes = null;
 let calendars = null;
 let timer = null, refreshing = false, activeCount = 0, prevTotal = null;
 let lastResult = null;
+let displayedQuotes = {}; // monotonic: never regress to older quotes
 let historyData = null, historyRange = localStorage.getItem("portfolio-tracker-range") || "1M";
 const expandedPositions = new Set();
 let chartPoints = [], chartGeom = null, chartSelected = -1;
@@ -299,11 +300,11 @@ async function refreshInner() {
   const calendar = await loadCalendars();
   const live = activeSymbols(portfolio.positions, (v) => marketStatus(calendar, v));
   activeCount = live.size;
-  const { quotes, failures, snapshotAt, snapshotStale, snapshotAgeMs } = await fetchQuotes(portfolio, fetch, { liveSymbols: live, onSnapshot: async (q) => { await render(q); setStatus("Snapshot prices shown — refreshing live…"); } });
+  const { quotes, failures, snapshotAt, snapshotStale, snapshotAgeMs } = await fetchQuotes(portfolio, fetch, { liveSymbols: live, onSnapshot: async (q) => { displayedQuotes = mergeQuotesNewest(displayedQuotes, q); await render(displayedQuotes); setStatus("Snapshot prices shown — refreshing live…"); } });
   // Positions whose provider failed keep their last snapshot quote (stale,
   // timestamped) instead of blanking the total.
   const snap = loadSnapshot();
-  const merged = { ...(snap?.quotes || {}), ...quotes };
+  const merged = mergeQuotesNewest(mergeQuotesNewest(displayedQuotes, snap?.quotes || {}), quotes); displayedQuotes = merged;
   const usable = Object.fromEntries(Object.entries(merged)
     .filter(([symbol]) => portfolio.positions.some((p) => p.symbol === symbol)));
   if (Object.keys(quotes).length) saveSnapshot(usable);
@@ -446,7 +447,7 @@ setOnlineUI(); syncSavedUI();
 loadHistoryData();
 if (portfolio) {
   const snap = loadSnapshot();
-  if (snap) render(snap.quotes).then(() => setStatus(`Cached prices from ${new Date(snap.savedAt).toLocaleString()} — refreshing…`));
+  if (snap) { displayedQuotes = snap.quotes || {}; render(displayedQuotes).then(() => setStatus(`Cached prices from ${new Date(snap.savedAt).toLocaleString()} — refreshing…`)); }
   refresh();
 }
 else setStatus("Import your portfolio JSON, load it from a URL, or try the fictional sample.");

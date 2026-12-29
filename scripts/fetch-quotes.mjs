@@ -32,16 +32,19 @@ async function yahoo(symbol) {
 }
 
 const quotes = {}, failures = [];
-for (const s of symbols) {
+await Promise.all(symbols.map(async (s) => {
   try { quotes[s] = await yahoo(s); } catch (e) { failures.push(s); console.error(String(e)); }
-}
+}));
 if (!Object.keys(quotes).length) { console.error("all quotes failed"); process.exit(1); }
 const out = new URL("quotes.json", root);
 // Skip rewrite (and noisy commit) when prices/times are unchanged.
 if (existsSync(out)) {
   try {
     const old = JSON.parse(readFileSync(out));
-    if (JSON.stringify(old.quotes) === JSON.stringify(quotes)) { console.log("unchanged"); process.exit(0); }
+    // Heartbeat: unchanged prices still prove the schedule ran; refresh
+    // generatedAt at most every 30 min so the UI does not cry stale.
+    if (JSON.stringify(old.quotes) === JSON.stringify(quotes)
+        && Date.now() - Date.parse(old.generatedAt || 0) < 30 * 60 * 1000) { console.log("unchanged"); process.exit(0); }
   } catch {}
 }
 writeFileSync(out, JSON.stringify({ generatedAt: new Date().toISOString(), quotes, failures }, null, 1) + "\n");
