@@ -299,7 +299,7 @@ async function refreshInner() {
   const calendar = await loadCalendars();
   const live = activeSymbols(portfolio.positions, (v) => marketStatus(calendar, v));
   activeCount = live.size;
-  const { quotes, failures, snapshotAt, snapshotStale, snapshotAgeMs } = await fetchQuotes(portfolio, fetch, { liveSymbols: live });
+  const { quotes, failures, snapshotAt, snapshotStale, snapshotAgeMs } = await fetchQuotes(portfolio, fetch, { liveSymbols: live, onSnapshot: async (q) => { await render(q); setStatus("Snapshot prices shown — refreshing live…"); } });
   // Positions whose provider failed keep their last snapshot quote (stale,
   // timestamped) instead of blanking the total.
   const snap = loadSnapshot();
@@ -322,7 +322,7 @@ async function refreshInner() {
 }
 window.addEventListener("online", refresh);
 window.addEventListener("offline", refresh);
-if ("serviceWorker" in navigator) navigator.serviceWorker.register("./sw.js").catch(() => {});
+if ("serviceWorker" in navigator) navigator.serviceWorker.register("./sw.js", { updateViaCache: "none" }).catch(() => {});
 
 function adoptPortfolio(rawData, sourceLabel) {
   const data = normalizePortfolio(rawData);

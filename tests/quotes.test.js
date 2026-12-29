@@ -97,3 +97,20 @@ test("stale banner in HTML and snapshot workflows dispatch Pages", () => {
     assert.match(read(wf), /gh workflow run pages\.yml --ref main/, wf);
   }
 });
+
+test("stale snapshot paints first and hanging live provider falls back", async () => {
+  const portfolio = { baseCurrency: "EUR", positions: [{ symbol: "VWCE.DE", currency: "EUR", venue: "XETRA" }] };
+  const fetchImpl = async (url) => {
+    if (String(url).startsWith("quotes.json")) return { ok: true, json: async () => ({
+      generatedAt: "2026-12-29T08:25:00Z",
+      quotes: { "VWCE.DE": { price: 172.34, previousClose: 170.36 } } }) };
+    return new Promise(() => {}); // live provider hangs (CORS/proxy)
+  };
+  let painted = null;
+  const out = await fetchQuotes(portfolio, fetchImpl, {
+    now: new Date("2026-12-29T14:05:00Z"), liveTimeoutMs: 20,
+    onSnapshot: async (q) => { painted = q; } });
+  assert.equal(painted["VWCE.DE"].price, 172.34);
+  assert.equal(out.quotes["VWCE.DE"].price, 172.34);
+  assert.equal(out.snapshotStale, true);
+});

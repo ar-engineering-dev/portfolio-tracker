@@ -117,7 +117,7 @@ export function snapshotFx(snapshot, currency, baseCurrency) {
   return inverse > 0 ? inverse : null;
 }
 
-export async function fetchQuotes(portfolio, fetchImpl = fetch, { liveSymbols = new Set(), now = new Date() } = {}) {
+export async function fetchQuotes(portfolio, fetchImpl = fetch, { liveSymbols = new Set(), now = new Date(), onSnapshot = null, liveTimeoutMs = 5000 } = {}) {
   const snapshot = await fetchSnapshot(fetchImpl).catch(() => null);
   const { stale: snapshotStale, ageMs: snapshotAgeMs } = snapshotStaleness(snapshot?.generatedAt, now);
   // Stale snapshot (e.g. Pages not redeployed): bypass it for every position
@@ -137,13 +137,27 @@ export async function fetchQuotes(portfolio, fetchImpl = fetch, { liveSymbols = 
   };
   const quotes = {};
   const failures = [];
+  // Paint the server snapshot first: a hanging live provider must never
+  // leave the previous localStorage total on screen.
+  if (snapshot && onSnapshot) {
+    const first = {};
+    for (const p of portfolio.positions || []) {
+      const snap = snapshot.quotes?.[yahooSymbol(p)];
+      if (snap?.price > 0) first[p.symbol] = { ...snap, venue: p.venue, currency: p.currency,
+        fxToBase: snapshotFx(snapshot, p.currency, portfolio.baseCurrency) ?? p.fxToBase ?? (p.currency === portfolio.baseCurrency ? 1 : null),
+        previousClose: snap.previousClose ?? p.previousClose ?? null };
+    }
+    if (Object.keys(first).length) await onSnapshot(first);
+  }
+  const withDeadline = (promise) => Promise.race([promise,
+    new Promise((_, reject) => setTimeout(() => reject(new Error("live quote timeout")), liveTimeoutMs))]);
   await Promise.all(
     (portfolio.positions || []).map(async (p) => {
       try {
         const snap = snapshot?.quotes?.[yahooSymbol(p)];
         let q;
-        if (live.has(p.symbol)) { try { q = await fetchPositionQuote(p, fetchImpl); } catch { q = snap; } }
-        if (!q?.price) q = snap?.price > 0 ? snap : await fetchPositionQuote(p, fetchImpl);
+        if (live.has(p.symbol)) { try { q = await withDeadline(fetchPositionQuote(p, fetchImpl)); } catch { q = snap; } }
+        if (!q?.price) q = snap?.price > 0 ? snap : await withDeadline(fetchPositionQuote(p, fetchImpl));
         quotes[p.symbol] = {
           ...q,
           venue: p.venue,
