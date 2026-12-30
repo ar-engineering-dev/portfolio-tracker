@@ -2,6 +2,8 @@ name: Quote snapshot
 on:
   schedule:
     - cron: "3,13,23,33,43,53 * * * 1-5"
+    - cron: "6,16,26,36,46,56 * * * 1-5"
+    - cron: "9,19,29,39,49,59 * * * 1-5"
   workflow_dispatch:
 permissions:
   contents: write
