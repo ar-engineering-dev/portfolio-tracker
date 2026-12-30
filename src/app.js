@@ -318,7 +318,7 @@ async function refreshInner() {
       : snapshotAgeMs >= 36e5 ? `${Math.floor(snapshotAgeMs / 36e5)}h old`
       : `${Math.max(1, Math.floor(snapshotAgeMs / 6e4))}m old`;
     $("staleSummary").textContent = `⚠ Prices ${age}`;
-    $("staleText").textContent = `Quote snapshot${snapshotAt ? `, generated ${newDate(snapshotAt).toLocaleString()}` : ""}. Live quotes are unavailable.`;
+    $("staleText").textContent = `Quote snapshot${snapshotAt ? `, generated ${new Date(snapshotAt).toLocaleString()}` : ""}. Live quotes are unavailable.`;
   }
   setStatus(`${activeCount ? `Live · ${activeCount} position(s) in open markets` : "Markets closed"} · updated ${new Date().toLocaleTimeString()}${snapshotAt ? ` · snapshot ${new Date(snapshotAt).toLocaleString()}${snapshotStale ? " (STALE)" : ""}` : " · no snapshot"}${failures.length ? ` · no quote for ${failures.length}` : ""}.`);
 }
