@@ -51,7 +51,7 @@ export function mountWidget(el, { portfolio: rawPortfolio = loadPortfolio(), quo
     el.querySelector("[data-refresh]")?.addEventListener("click", refresh);
     el.querySelector("[data-auto]")?.addEventListener("change", (event) => {
       clearInterval(timer);
-      if (event.target.checked) timer = setInterval(refresh, 10_000);
+      if (event.target.checked) timer = setInterval(refresh, 15_000);
     });
   };
   renderWidget(el, portfolio, quotes ?? loadSnapshot()?.quotes ?? {});
