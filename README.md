@@ -61,7 +61,7 @@ Then import your own JSON (format: [docs/data-format.md](docs/data-format.md)).
   because brokers that reset at 00:00 hide yesterday's session.
 - Positions table: venue, live market status (open / extended / closed and
   why), price, quote age with staleness flag, value, session and today gain.
-- Manual refresh button, plus optional auto-refresh toggle (5s/10s/30s/60s;
+- Manual refresh button, plus optional auto-refresh toggle (15s/30s/60s;
   pick an interval your quote provider allows).
 - At-a-glance widget (`widget.html`): total, session gain, today gain,
   best/worst movers, manual refresh and optional auto-refresh. Reusable via
