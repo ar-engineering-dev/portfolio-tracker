@@ -126,7 +126,7 @@ test("monotonic merge: older quote never replaces newer (no flicker)", () => {
 });
 test("quote workflow has offset retry cron and never cancels mid-commit", () => {
   const read = (p) => readFileSync(new URL("../" + p, import.meta.url), "utf8");
-  assert.match(read(".github/workflows/quotes.yml"), /7,22,37,52/);
+  assert.match(read(".github/workflows/quotes.yml"), /3,13,23,33,43,53/);
   for (const wf of ["quotes.yml", "pages.yml", "history-news.yml"])
     assert.match(read(".github/workflows/" + wf), /cancel-in-progress: false/, wf);
   assert.match(read("scripts/fetch-quotes.mjs"), /Heartbeat/);

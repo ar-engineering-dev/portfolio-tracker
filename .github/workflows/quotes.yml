@@ -1,8 +1,7 @@
 name: Quote snapshot
 on:
   schedule:
-    - cron: "*/15 * * * 1-5"
-    - cron: "7,22,37,52 * * * 1-5" # offset retry: GitHub drops/delays schedules
+    - cron: "3,13,23,33,43,53 * * * 1-5"
   workflow_dispatch:
 permissions:
   contents: write

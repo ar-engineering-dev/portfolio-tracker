@@ -90,7 +90,7 @@ test("entry/splash icon: PNG any+maskable, apple, favicon, cache-busted", () => 
   }
   const sw = read("sw.js").toString();
   assert.doesNotMatch(read("index.html")+read("widget.html")+sw+JSON.stringify(manifest), /(?<!-)icon-(?:192|512|maskable)|apple-touch-icon\.png|favicon-32\.png|(?<!-)icon\.svg/);
-  assert.match(sw, /portfolio-tracker-v19/); assert.match(sw, /icon-v3-maskable-512\.png\?v=3/);
+  assert.match(sw, /portfolio-tracker-v20/); assert.match(sw, /icon-v3-maskable-512\.png\?v=3/);
   const android = read("android/app/src/main/AndroidManifest.xml").toString();
   assert.match(android, /android:icon="@mipmap\/ic_launcher"/);
   assert.match(android, /android:roundIcon="@mipmap\/ic_launcher_round"/);

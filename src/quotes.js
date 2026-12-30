@@ -19,12 +19,12 @@ async function getText(url, fetchImpl) {
 }
 async function getTextAny(url, fetchImpl) {
   try { return await getText(url, fetchImpl); } catch {}
-  let last;
-  for (const proxy of PROXIES) {
+  try {
+  return await Promise.any(PROXIES.map(async (proxy) => {
     try { return await getText(proxy + encodeURIComponent(url), fetchImpl); }
-    catch (e) { last = e; }
-  }
-  throw last;
+    catch (e) { throw e; }
+  }));
+  } catch (e) { throw e?.errors?.at(-1) ?? e; }
 }
 
 /** Yahoo symbol for a position: native symbol already uses Yahoo suffixes. */
