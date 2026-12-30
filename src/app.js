@@ -317,7 +317,8 @@ async function refreshInner() {
       : snapshotAgeMs >= 864e5 ? `${Math.floor(snapshotAgeMs / 864e5)}d old`
       : snapshotAgeMs >= 36e5 ? `${Math.floor(snapshotAgeMs / 36e5)}h old`
       : `${Math.max(1, Math.floor(snapshotAgeMs / 6e4))}m old`;
-    $("staleText").textContent = `⚠ Quote snapshot is stale (${age}${snapshotAt ? `, generated ${new Date(snapshotAt).toLocaleString()}` : ""}). Live refresh was attempted for every position; prices may be outdated.`;
+    $("staleSummary").textContent = `⚠ Prices ${age}`;
+    $("staleText").textContent = `Quote snapshot${snapshotAt ? `, generated ${newDate(snapshotAt).toLocaleString()}` : ""}. Live quotes are unavailable.`;
   }
   setStatus(`${activeCount ? `Live · ${activeCount} position(s) in open markets` : "Markets closed"} · updated ${new Date().toLocaleTimeString()}${snapshotAt ? ` · snapshot ${new Date(snapshotAt).toLocaleString()}${snapshotStale ? " (STALE)" : ""}` : " · no snapshot"}${failures.length ? ` · no quote for ${failures.length}` : ""}.`);
 }
