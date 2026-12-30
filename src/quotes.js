@@ -10,10 +10,10 @@
 
 const STOOQ_URL = "https://stooq.com/q/l/?f=sd2t2ohlcv&h&e=csv&s=";
 const YAHOO_URL = "https://query1.finance.yahoo.com/v8/finance/chart/";
-const PROXIES = ["https://corsproxy.site/?url=","https://corsproxy.link/?url=","https://api.allorigins.win/raw?url="];
+const PROXIES = ["https://corsproxy.site/?url=","https://corsproxy.link/?url=","https://api.allorigins.win/raw?url=", "https://corsproxy.io/?url=", "https://api.cors.lol/?url=", "https://cors.eu.org/", "https://api.codetabs.com/v1/proxy?quest=", "https://test.cors.workers.dev/?"];
 
 async function getText(url, fetchImpl) {
-  const response = await fetchImpl(url, { signal: AbortSignal.timeout?.(8000) });
+  const response = await fetchImpl(url, { signal: AbortSignal.timeout?.(6000) });
   if (!response.ok) throw new Error(`${url} returned ${response.status}`);
   return response.text();
 }
