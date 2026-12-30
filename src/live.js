@@ -3,7 +3,7 @@ export const AUTO_KEY="portfolio-tracker-auto", INTERVAL_KEY="portfolio-tracker-
 export function autoSettings(storage){
   const get=(k)=>{try{return storage?.getItem(k)}catch{return null}};
   const secs=Number(get(INTERVAL_KEY));
-  return {enabled:get(AUTO_KEY)!=="0", seconds:[5,10,30,60].includes(secs)?secs:10};
+  return {enabled:get(AUTO_KEY)!=="0", seconds:[15,30,60].includes(secs)?secs:15};
 }
 export function saveAutoSettings(storage,{enabled,seconds}){
   try{storage?.setItem(AUTO_KEY,enabled?"1":"0");storage?.setItem(INTERVAL_KEY,String(seconds));}catch{}

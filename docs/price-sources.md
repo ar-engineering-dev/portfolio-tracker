@@ -15,7 +15,7 @@ No API keys are stored in this repository. The default provider needs none.
   `quoteSymbol` in your portfolio JSON; unmapped positions are reported
   as missing rather than guessed.
 - **Limits:** no published SLA or rate limit; be polite. The auto-refresh
-  toggle defaults to 10s — do not hammer a free service at 5s for dozens
+  toggle defaults to 15s — do not hammer a free service at 15s for dozens
   of symbols. If Stooq is down or blocks the request, positions simply
   show as missing a quote.
 - **Coverage:** good for US listings and many European ones; some ETFs,

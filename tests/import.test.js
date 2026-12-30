@@ -60,7 +60,7 @@ test("regression: file-picker shape validates after normalize on every path", as
   }
   const fs = await import("node:fs");
   const sw = fs.readFileSync(new URL("../sw.js", import.meta.url), "utf8");
-  assert.match(sw, /portfolio-tracker-v18/);
+  assert.match(sw, /portfolio-tracker-v19/);
   assert.match(sw, /src\/import\.js/);
   assert.match(sw, /network-first/);
 });

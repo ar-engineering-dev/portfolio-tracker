@@ -2,9 +2,9 @@ import test from "node:test"; import assert from "node:assert/strict";
 import { autoSettings, refreshDelayMs, activeSymbols, intradayPoints, positionsCsv } from "../src/live.js";
 import { fetchQuotes } from "../src/quotes.js";
 test("auto-refresh on by default, persisted off respected",()=>{
-  assert.deepEqual(autoSettings({getItem:()=>null}),{enabled:true,seconds:10});
+  assert.deepEqual(autoSettings({getItem:()=>null}),{enabled:true,seconds:15});
   assert.equal(autoSettings({getItem:k=>k.endsWith("auto")?"0":"30"}).enabled,false);
-  assert.equal(refreshDelayMs(2,10),10000); assert.equal(refreshDelayMs(0,10),60000);});
+  assert.equal(refreshDelayMs(2,15),15000); assert.equal(refreshDelayMs(0,10),60000);});
 test("active symbols only open/extended venues",()=>{
   const s=activeSymbols([{symbol:"A",venue:"X"},{symbol:"B",venue:"Y"}],v=>({status:v==="X"?"open":"closed"}));
   assert.deepEqual([...s],["A"]);});
