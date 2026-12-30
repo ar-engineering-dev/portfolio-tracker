@@ -90,7 +90,9 @@ test("stale snapshot bypassed for all positions, live price wins", async () => {
 
 test("stale banner in HTML and snapshot workflows dispatch Pages", () => {
   const read = (p) => readFileSync(new URL("../" + p, import.meta.url), "utf8");
-  assert.match(read("index.html"), /id="staleBanner"[^>]*role="alert"/);
+  assert.match(read("index.html"), /<details id="staleBanner"[^>]*hidden>/);
+  assert.match(read("index.html"), /<summary id="staleSummary"><\/summary>/);
+  assert.match(read("src/app.js"), /staleSummary/);
   assert.match(read("src/app.js"), /staleBanner/);
   for (const wf of [".github/workflows/quotes.yml", ".github/workflows/history-news.yml"]) {
     assert.match(read(wf), /actions: write/, wf);
