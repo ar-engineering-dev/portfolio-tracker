@@ -242,3 +242,28 @@ fetchQuotes = async function (portfolio, fetchImpl = fetch, options = {}) {
     return fetchQuotesBase(portfolio, fetchImpl, options);
   }
 };
+
+
+const fetchQuotesWorkerV1 = fetchQuotes;
+fetchQuotes = async function (portfolio, fetchImpl = fetch, options = {}) {
+  const result = await fetchQuotesWorkerV1(portfolio, fetchImpl, options);
+  const endpoint = normalizeLiveEndpoint(options.liveEndpoint);
+  if (!endpoint || !options.liveSymbols?.size) return result;
+  try {
+    const response = await fetchImpl(endpoint + "/quotes?symbols=" + encodeURIComponent([...options.liveSymbols].join(",")));
+    const data = await response.json();
+    const fx = data.fx || {};
+    for (const position of portfolio.positions) {
+      const quote = result.quotes[position.symbol];
+      const workerQuote = data.quotes?.[position.symbol];
+      if (!quote || quote.source !== "worker" || !workerQuote) continue;
+      const currency = workerQuote.currency || workerQuote.quoteCurrency || position.currency;
+      const base = portfolio.baseCurrency;
+      if (currency === base) quote.fxToBase = 1;
+      else if (Number.isFinite(fx[base + currency])) quote.fxToBase = 1 / fx[base + currency];
+      else if (Number.isFinite(fx[currency + base])) quote.fxToBase = fx[currency + base];
+      else if (Number.isFinite(workerQuote.fxToBase)) quote.fxToBase = workerQuote.fxToBase;
+    }
+  } catch {}
+  return result;
+};
