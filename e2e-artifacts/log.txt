@@ -1,0 +1,8 @@
+PASS app loads with endpoint setting index.html
+PASS first live quote lands {"price":729.61,"previousClose":736.27001953125,"dayStartPrice":null,"currency":"EUR","quotedAt":"2026-12-30T21:00:00.000Z","source":"yahoo-worker","venue":"NASDAQ","fxToBase":1}
+PASS endpoint timestamp fresh 2026-12-31T13:50:15.447Z
+PASS generatedAt advances over time 2026-12-31T13:50:15.447Z -> 2026-12-31T13:50:35.859Z
+PASS live quote timestamp sane 2026-12-30T21:00:00.000Z
+PASS stale snapshot triggers dispatch 
+PASS fresh snapshot skips dispatch 
+PASS published snapshot age reported 2026-12-31T11:29:43.930Z (140.9 min old)

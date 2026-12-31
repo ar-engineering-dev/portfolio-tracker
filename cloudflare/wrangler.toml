@@ -1,0 +1,20 @@
+# Deploy: npx wrangler deploy   (free plan: 5 cron triggers, 100k req/day)
+# No secret needed: /quotes live endpoint works token-free (recommended).
+# Optional secret for scheduler dispatch: npx wrangler secret put GITHUB_TOKEN
+#   fine-grained PAT, only this repository, Actions: Read and write.
+name = "portfolio-tracker-quotes"
+main = "worker.js"
+compatibility_date = "2026-12-01"
+workers_dev = true
+
+[vars]
+GITHUB_REPO = "ar-engineering-dev/portfolio-tracker"
+GITHUB_REF = "main"
+SNAPSHOT_URL = "https://ar-engineering-dev.github.io/portfolio-tracker/quotes.json"
+# ALLOWED_ORIGIN = "https://ar-engineering-dev.github.io"
+
+[triggers]
+# External scheduler: dispatch quotes.yml every 5 min on weekdays (UTC).
+# The Worker skips the dispatch when the snapshot is <4 min old, and the
+# workflow itself re-checks freshness, so overlap with GitHub cron is safe.
+crons = ["*/5 * * * 1-5"]

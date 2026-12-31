@@ -1,0 +1,49 @@
+{
+  "at": "2026-12-31T13:50:36.491Z",
+  "live": true,
+  "waitMs": 20000,
+  "total1": 7296.1,
+  "total2": 7296.1,
+  "checks": [
+    {
+      "name": "app loads with endpoint setting",
+      "ok": true,
+      "detail": "index.html"
+    },
+    {
+      "name": "first live quote lands",
+      "ok": true,
+      "detail": "{\"price\":729.61,\"previousClose\":736.27001953125,\"dayStartPrice\":null,\"currency\":\"EUR\",\"quotedAt\":\"2026-12-30T21:00:00.000Z\",\"source\":\"yahoo-worker\",\"venue\":\"NASDAQ\",\"fxToBase\":1}"
+    },
+    {
+      "name": "endpoint timestamp fresh",
+      "ok": true,
+      "detail": "2026-12-31T13:50:15.447Z"
+    },
+    {
+      "name": "generatedAt advances over time",
+      "ok": true,
+      "detail": "2026-12-31T13:50:15.447Z -> 2026-12-31T13:50:35.859Z"
+    },
+    {
+      "name": "live quote timestamp sane",
+      "ok": true,
+      "detail": "2026-12-30T21:00:00.000Z"
+    },
+    {
+      "name": "stale snapshot triggers dispatch",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "fresh snapshot skips dispatch",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "published snapshot age reported",
+      "ok": true,
+      "detail": "2026-12-31T11:29:43.930Z (140.9 min old)"
+    }
+  ]
+}
