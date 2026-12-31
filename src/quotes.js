@@ -186,3 +186,19 @@ export async function fetchQuotes(portfolio, fetchImpl = fetch, { liveSymbols = 
   );
   return { quotes, failures, snapshotAt: snapshot?.generatedAt || null, snapshotStale, snapshotAgeMs };
 }
+
+
+export function normalizeLiveEndpoint(endpoint) {
+  if (typeof endpoint !== "string") return "";
+  const trimmed = endpoint.trim();
+  if (!trimmed) return "";
+  try {
+    const url = new URL(trimmed);
+    url.pathname = url.pathname.replace(/\/+$/, "").replace(/\/quotes$/, "");
+    url.search = "";
+    url.hash = "";
+    return url.toString().replace(/\/+$/, "");
+  } catch {
+    return trimmed.replace(/\/+$/, "").replace(/\/quotes$/, "");
+  }
+}
