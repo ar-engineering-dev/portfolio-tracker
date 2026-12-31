@@ -202,3 +202,43 @@ export function normalizeLiveEndpoint(endpoint) {
     return trimmed.replace(/\/+$/, "").replace(/\/quotes$/, "");
   }
 }
+
+
+normalizeLiveEndpoint = function (endpoint) {
+  if (typeof endpoint !== "string" || !endpoint.trim()) return null;
+  try {
+    const url = new URL(endpoint.trim());
+    if (url.protocol !== "https:") return null;
+    url.pathname = url.pathname.replace(/\/+$/, "").replace(/\/quotes$/, "");
+    url.search = "";
+    url.hash = "";
+    return url.toString().replace(/\/+$/, "");
+  } catch { return null; }
+};
+
+const fetchQuotesBase = fetchQuotes;
+fetchQuotes = async function (portfolio, fetchImpl = fetch, options = {}) {
+  const endpoint = normalizeLiveEndpoint(options.liveEndpoint);
+  const liveSymbols = options.liveSymbols;
+  if (!endpoint || !liveSymbols || liveSymbols.size === 0) return fetchQuotesBase(portfolio, fetchImpl, options);
+  try {
+    const symbols = [...liveSymbols];
+    const response = await fetchImpl(endpoint + "/quotes?symbols=" + encodeURIComponent(symbols.join(",")));
+    if (!response.ok) throw new Error("worker " + response.status);
+    const data = await response.json();
+    const workerQuotes = data.quotes || {};
+    const base = await fetchQuotesBase(portfolio, fetchImpl, { ...options, liveSymbols: new Set() });
+    const quotes = { ...base.quotes };
+    const succeeded = new Set();
+    for (const position of portfolio.positions) {
+      if (!liveSymbols.has(position.symbol)) continue;
+      const quote = workerQuotes[position.symbol];
+      if (!quote || !Number.isFinite(quote.price)) continue;
+      quotes[position.symbol] = { ...quotes[position.symbol], symbol: position.symbol, price: quote.price, currency: quote.currency || position.currency, fxToBase: quote.fxToBase ?? quotes[position.symbol]?.fxToBase ?? 1, previousClose: quote.previousClose ?? quotes[position.symbol]?.previousClose, source: "worker" };
+      succeeded.add(position.symbol);
+    }
+    return { ...base, quotes, failures: base.failures.filter((symbol) => !succeeded.has(symbol)) };
+  } catch {
+    return fetchQuotesBase(portfolio, fetchImpl, options);
+  }
+};
