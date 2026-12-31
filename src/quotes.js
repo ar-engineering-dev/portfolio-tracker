@@ -267,3 +267,41 @@ fetchQuotes = async function (portfolio, fetchImpl = fetch, options = {}) {
   } catch {}
   return result;
 };
+
+
+fetchQuotes = async function (portfolio, fetchImpl = fetch, options = {}) {
+  const endpoint = normalizeLiveEndpoint(options.liveEndpoint);
+  const liveSymbols = options.liveSymbols;
+  if (!endpoint || !liveSymbols || liveSymbols.size === 0) return fetchQuotesBase(portfolio, fetchImpl, options);
+  const base = await fetchQuotesBase(portfolio, fetchImpl, { ...options, liveSymbols: new Set() });
+  try {
+    const symbols = [...liveSymbols];
+    const fxSymbols = [...new Set(portfolio.positions.filter((p) => liveSymbols.has(p.symbol) && p.currency !== portfolio.baseCurrency).map((p) => portfolio.baseCurrency + p.currency + "=X"))];
+    const requested = [...symbols, ...fxSymbols];
+    const response = await fetchImpl(endpoint + "/quotes?symbols=" + encodeURIComponent(requested.join(",")));
+    if (!response.ok) throw new Error("worker " + response.status);
+    const data = await response.json();
+    const workerQuotes = data.quotes || {};
+    const quotes = { ...base.quotes };
+    const succeeded = new Set();
+    for (const position of portfolio.positions) {
+      if (!liveSymbols.has(position.symbol)) continue;
+      const quote = workerQuotes[position.symbol];
+      if (!quote || !Number.isFinite(quote.price)) continue;
+      const currency = quote.currency || quote.quoteCurrency || position.currency;
+      let fxToBase = 1;
+      if (currency !== portfolio.baseCurrency) {
+        const pair = workerQuotes[portfolio.baseCurrency + currency + "=X"];
+        const inverse = workerQuotes[currency + portfolio.baseCurrency + "=X"];
+        if (Number.isFinite(pair?.price)) fxToBase = 1 / pair.price;
+        else if (Number.isFinite(inverse?.price)) fxToBase = inverse.price;
+        else fxToBase = quotes[position.symbol]?.fxToBase ?? 1;
+      }
+      quotes[position.symbol] = { ...quotes[position.symbol], symbol: position.symbol, price: quote.price, currency, fxToBase, previousClose: quote.previousClose ?? quotes[position.symbol]?.previousClose, source: "worker" };
+      succeeded.add(position.symbol);
+    }
+    return { ...base, quotes, failures: base.failures.filter((symbol) => !succeeded.has(symbol)) };
+  } catch {
+    return fetchQuotesBase(portfolio, fetchImpl, options);
+  }
+};
