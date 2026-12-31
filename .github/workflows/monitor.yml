@@ -1,0 +1,26 @@
+name: Freshness monitor
+on:
+  schedule:
+    - cron: "5,15,25,35,45,55 * * * 1-5"
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: write
+jobs:
+  monitor:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Check deployed freshness, auto-fix if stale
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if node scripts/monitor-freshness.mjs --samples 1; then exit 0; fi
+          echo "::warning::Deployed quotes stale/missing, dispatching refresh"
+          gh workflow run quotes.yml --ref main -f force=true
+          sleep 90
+          node scripts/monitor-freshness.mjs --samples 1
