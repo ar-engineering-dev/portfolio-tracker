@@ -21,13 +21,17 @@ jobs:
       - run: node scripts/fetch-news.mjs
         continue-on-error: true # news is optional; history is the core
       - name: Commit snapshots if changed
+        id: commit
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add history.json news.json
-          git diff --cached --quiet || git commit -m "chore: refresh history and news snapshots"
-          git push
-      - name: Redeploy Pages (always, self-healing if a deploy was missed)
+          if git diff --cached --quiet; then echo "changed=false" >> "$GITHUB_OUTPUT"; exit 0; fi
+          echo "changed=true" >> "$GITHUB_OUTPUT"
+          git commit -m "chore: refresh history and news snapshots"
+          ok=0; for i in 1 2 3; do if git push; then ok=1; break; fi; git pull --rebase origin main; sleep 5; done; [ "$ok" = 1 ] || { echo "push failed: snapshot would stay stale"; exit 1; }
+      - name: Redeploy Pages only when snapshot changed
+        if: steps.commit.outputs.changed == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
         run: gh workflow run pages.yml --ref main
